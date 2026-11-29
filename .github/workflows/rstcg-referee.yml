@@ -19,6 +19,7 @@ on:
       - 'rstcg_sim/web/deckrules.js'
       - 'rstcg_sim/web/packs.js'
       - 'rstcg_sim/web/cloudsave.js'
+      - 'rstcg_sim/web/skills.js'
       - 'rstcg_sim/server/**'
       - '.github/workflows/rstcg-referee.yml'
   workflow_dispatch:

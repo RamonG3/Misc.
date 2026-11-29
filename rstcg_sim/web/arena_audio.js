@@ -12,7 +12,7 @@
 //   RSAudio.clip(name, opts)    a recorded sound, by card name; false if there is none (make the usual sound instead)
 //   RSAudio.volumes({ music, sfx })   0..1 each
 window.RSAudio = (() => {
-  let ctx = null, master = null, musicBus = null, sfxBus = null, revIn = null, fxRevIn = null, noiseBuf = null;
+  let ctx = null, master = null, musicBus = null, sfxBus = null, revIn = null, fxRevIn = null, noiseBuf = null, duckM = null, duckF = null;
   const vol = { music: 0.55, sfx: 0.8 };
   const A4 = 440;
 
@@ -32,8 +32,10 @@ window.RSAudio = (() => {
     const comp = c.createDynamicsCompressor();
     comp.threshold.value = -12; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.2;
     m.connect(comp); comp.connect(c.destination);
-    const mus = c.createGain(); mus.gain.value = vol.music; mus.connect(m);
-    const fx = c.createGain(); fx.gain.value = vol.sfx; fx.connect(m);
+    // each bus goes through a duck on its way to the master: a level-up jingle lowers the rest of the game under it
+    const dm = c.createGain(), df = c.createGain(); dm.connect(m); df.connect(m);
+    const mus = c.createGain(); mus.gain.value = vol.music; mus.connect(dm);
+    const fx = c.createGain(); fx.gain.value = vol.sfx; fx.connect(df);
     // Two reverbs, one behind each bus, so each echo follows its own volume. (2026-11-18: there was one, straight
     // into the master, so with the music turned off the melody's echo still played on.) The effects' is shorter.
     const rv = c.createConvolver(); rv.buffer = impulse(c, 2.8, 2.4);
@@ -44,9 +46,9 @@ window.RSAudio = (() => {
     frin.connect(frv); frv.connect(frout); frout.connect(fx);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    return { master: m, musicBus: mus, sfxBus: fx, revIn: rin, fxRevIn: frin, noiseBuf: nb };
+    return { master: m, musicBus: mus, sfxBus: fx, revIn: rin, fxRevIn: frin, noiseBuf: nb, duckM: dm, duckF: df };
   }
-  function use(c, b) { ctx = c; master = b.master; musicBus = b.musicBus; sfxBus = b.sfxBus; revIn = b.revIn; fxRevIn = b.fxRevIn; noiseBuf = b.noiseBuf; }
+  function use(c, b) { ctx = c; master = b.master; musicBus = b.musicBus; sfxBus = b.sfxBus; revIn = b.revIn; fxRevIn = b.fxRevIn; noiseBuf = b.noiseBuf; duckM = b.duckM; duckF = b.duckF; }
   const hz = (midi) => A4 * Math.pow(2, (midi - 69) / 12);
   function osc(type, f, t) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; }
   function gainNode(v = 1) { const g = ctx.createGain(); g.gain.value = v; return g; }
@@ -796,12 +798,13 @@ window.RSAudio = (() => {
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
     return u.buffer;
   }
-  function loadClip(name) {
+  function loadClip(name, uri) {
     if (clips[name] !== undefined) return clips[name];
+    uri = uri || CLIPS[name];
     clips[name] = new Promise((res) => {
       const ok = (buf) => { clips[name] = buf; res(buf); }, no = () => { clips[name] = false; res(false); };
       // (old Safari only takes the callbacks; everything else also returns a promise, whose failure is the same failure)
-      try { const p = ctx.decodeAudioData(clipBytes(CLIPS[name]), ok, no); if (p && p.catch) p.catch(no); } catch (e) { no(); }
+      try { const p = ctx.decodeAudioData(clipBytes(uri), ok, no); if (p && p.catch) p.catch(no); } catch (e) { no(); }
     });
     return clips[name];
   }
@@ -826,6 +829,52 @@ window.RSAudio = (() => {
     if (have && have.then) have.then(go); else go(have);
     return true;
   }
+  // ---------------------------------------------------------------------------------
+  // Level-up jingles (skills, SKILLS_BRIEF.md): Ramon's recordings, packed at one loudness by arena_skills.py.
+  // They are priority sounds: played straight to the master (the Sound effects setting still sets their volume),
+  // with the music and every other effect ducked under them, and never cut short. jingle() resolves when it ends.
+  // A page without them plays a short synthesized fanfare in their place.
+  // ---------------------------------------------------------------------------------
+  // (read when wanted: the page loads arena_skills.js after this file)
+  const JINGLES = () => (typeof window !== 'undefined' && window.ARENA_SKILLS && window.ARENA_SKILLS.jingles) || {};
+  const JINGLE_V = 1.6;                  // packed at -20 dB mean: through the mixer about 2 dB over a spell (spellsound.js)
+  const DUCK = { music: 0.22, sfx: 0.35, down: 0.12, up: 0.8 };
+  let ducks = 0;
+  function duck(on) {
+    if (!ctx) return;
+    ducks = Math.max(0, ducks + (on ? 1 : -1));
+    const t = ctx.currentTime, low = ducks > 0;
+    for (const [g, v] of [[duckM, low ? DUCK.music : 1], [duckF, low ? DUCK.sfx : 1]]) {
+      g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(v, t + (low ? DUCK.down : DUCK.up));
+    }
+  }
+  function hasJingle(skill, high) { const J = JINGLES(); return !!(J[skill] && J[skill][high ? 'hi' : 'lo']); }
+  function jingle(skill, high) {
+    const which = high ? 'hi' : 'lo', J = JINGLES(), uri = J[skill] && J[skill][which];
+    if (!ctx || vol.sfx <= 0) return Promise.resolve(0);
+    if (!uri) { fanfare(high); return new Promise((r) => setTimeout(() => r(1.6), 1600)); }
+    const c = ctx, name = `jingle:${skill}:${which}`;
+    return Promise.resolve(loadClip(name, uri)).then((buf) => {
+      if (!buf || c !== ctx) return 0;
+      const s = c.createBufferSource(), g = gainNode(JINGLE_V * vol.sfx);
+      s.buffer = buf; s.connect(g); g.connect(master);
+      duck(true);
+      s.start(c.currentTime + 0.02);
+      clipLog.push({ n: ++clipCount, name, at: +c.currentTime.toFixed(3), secs: +buf.duration.toFixed(2) });
+      if (clipLog.length > 40) clipLog.shift();
+      return new Promise((r) => { s.onended = () => { duck(false); r(buf.duration); }; });
+    });
+  }
+  function fanfare(high) {                 // the synthesized stand-in: a bright rising arpeggio
+    const t = ctx.currentTime + 0.02, notes = high ? [67, 72, 76, 79, 84] : [72, 76, 79, 84];
+    const g = gainNode(vol.sfx); g.connect(master);       // over the duck, like a recorded jingle
+    duck(true);
+    notes.forEach((m, k) => I.bells(t + k * 0.11, hz(m), 0.9, 2.2, g, 0));
+    I.brass(t + notes.length * 0.11, hz(notes[notes.length - 1] - 12), 0.8, 0.8, g, 0);
+    setTimeout(() => duck(false), 1500);
+  }
+
   // Decode clips ahead of need (all of them, or the ones named), one after another so nothing piles up.
   async function warm(names) {
     if (!ctx) return;
@@ -907,6 +956,9 @@ window.RSAudio = (() => {
     sfx,
     clip,
     warm,
+    jingle,
+    hasJingle,
+    get ducked() { return ducks > 0; },
     get clips() { return Object.keys(CLIPS); },
     get clipLog() { return clipLog.slice(); },
     measure,

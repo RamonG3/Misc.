@@ -14,6 +14,8 @@
  *       tips                                seen on either device, minus any cleared here
  *       onlinePaid                          both lists (so an online duel pays once per account)
  *       gifts                               both lists (a starter deck added later is given once per player)
+ *       skills                              xp: each skill, theirs plus what was gained here; got and opened (the
+ *                                           level rewards given, the free packs opened): both lists (skills.js)
  *       anything else                       ours if it changed here, otherwise theirs
  *
  *   await RSTCGCloud.sync(dev)              one visit to the server for a signed-in device:
@@ -114,6 +116,14 @@
     return out;
   }
 
+  // Skills (2026-11-29): XP only ever adds up, from either device; a level's reward given or a free pack opened on
+  // either device stays given (so neither pays twice).
+  function skills(B, L, R) {
+    const out = { ...R, ...L };
+    out.xp = counts(obj(B.xp), obj(L.xp), obj(R.xp));
+    for (const k of ['got', 'opened']) out[k] = [...new Set([...list(R[k]), ...list(L[k])])];
+    return out;
+  }
   function merge(base, local, remote) {
     const B = obj(base), L = obj(local), R = obj(remote);
     const out = {};
@@ -129,6 +139,7 @@
       else if (k === 'story') out.story = story(obj(B.story), obj(L.story), obj(R.story));
       else if (k === 'onlinePaid') out.onlinePaid = [...new Set([...list(R.onlinePaid), ...list(L.onlinePaid)])].slice(-PAID_KEPT);
       else if (k === 'gifts') out.gifts = [...new Set([...list(R.gifts), ...list(L.gifts)])];
+      else if (k === 'skills') out.skills = skills(obj(B.skills), obj(L.skills), obj(R.skills));
       else if (!same(L[k], B[k])) { if (L[k] !== undefined) out[k] = L[k]; }           // changed here: ours
       else if (R[k] !== undefined) out[k] = R[k];                                      // otherwise theirs
     }

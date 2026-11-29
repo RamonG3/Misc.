@@ -1,13 +1,15 @@
 /* Packs, the starting collection and what a duel pays, in one place: the Arena and the server's bank both use this.
  *
- *   const P = RSTCGPacks.make(CARDS, set1, decks)   // set1: { name: { rarity } } (arena_assets.js); decks: cards.json's
+ *   const P = RSTCGPacks.make(CARDS, set1, decks, skills)   // set1: { name: { rarity } } (arena_assets.js); decks: cards.json's;
+ *                           skills: RSTCGSkills (skills.js; the page's window.RSTCGSkills when left out)
  *   P.POOL                  every card you can own (Set 1, no capes, nothing cut), by name
  *   P.BY_RARITY             { C, U, R, L }: the cards a pack can hold (never basic materials)
  *   P.roll(rnd)             one pack: [{ name, rar }]. rnd() -> [0, 1): Math.random on the page, crypto on the server
  *   P.starter()             { coll, decks }: the starter decks, and the collection they make
  *   P.gift(name)            the cards a starter deck added later gives a player who began before it (GIFTS)
  *   P.plausible(p)          could honest play have made this progress? -> { ok, why, gp, coll, packs }
- *                           (the numbers cleaned: only real cards, whole numbers, nothing below zero)
+ *                           (the numbers cleaned: only real cards, whole numbers, nothing below zero). Skill level
+ *                           rewards (p.skills.xp, skills.js) count: their GP and their free packs (2026-11-29)
  *   PACK_COST, PAY, SLOTS, LEGEND_ODDS
  *   STORY_REWARDS          { 'ch1:A': card }: the card each Story Mode road gives, once (STORY_BRIEF.md). They're never
  *                          in packs; a collection may hold each once a profile's story.claimed says it was given
@@ -30,7 +32,7 @@
     'ch3:bow': 'Kinshra Shortbow', 'ch3:sword': 'Kinshra Sword', 'ch3:staff': 'Kinshra Battlestaff' };
   const GIFTS = ['Necromancy'];
 
-  function make(CARDS, set1, decks) {
+  function make(CARDS, set1, decks, skills) {
     const rarityOf = (n) => (set1[n] ? set1[n].rarity : 'C');
     const isBasic = (n) => !!CARDS[n] && CARDS[n].kind === 'material' && (!set1[n] || set1[n].rarity === 'C');
     const POOL = Object.keys(CARDS).filter((n) => set1[n] && CARDS[n].kind !== 'cape' && !/\(cut/.test(n)).sort();
@@ -76,8 +78,19 @@
       let extra = 0;
       for (const [n, k] of Object.entries(coll)) if (inPool.has(n)) extra += Math.max(0, k - (START[n] || 0));
       const why = [];
+      // skill levels (skills.js, SKILLS_BRIEF.md): their GP and free packs, if the XP could have come from these duels
+      const SK = skills || root.RSTCGSkills || (typeof require === 'function' ? (() => { try { return require('./skills.js'); } catch (e) { return null; } })() : null);
+      let rewardGP = 0, rewardPacks = 0;
+      const xp = p.skills && typeof p.skills === 'object' && p.skills.xp && typeof p.skills.xp === 'object' ? p.skills.xp : {};
+      if (SK) {
+        const clean = {};
+        let total = 0;
+        for (const s of SK.SKILLS) { clean[s] = whole(xp[s]); total += clean[s]; }
+        if (total > SK.DUEL_MAX * duels + SK.DUEL_MAX) why.push(`${total} XP from ${duels} duels`);
+        else { const a = SK.allowed(clean); rewardGP = a.gp; rewardPacks = a.packs; }
+      }
       if (extra > SLOTS.length * packs) why.push(`${extra} cards beyond the starter decks from ${packs} packs`);
-      if (gp + PACK_COST * Math.max(0, packs - 1) > PAY.win * duels + SLACK_GP) why.push(`${gp} GP and ${packs} packs from ${duels} duels`);
+      if (gp + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP and ${packs} packs from ${duels} duels`);
       return { ok: !why.length, why: why.join('; '), gp, coll, packs, story: story.filter((k) => coll[STORY_REWARDS[k]]) };
     }
     return { POOL, BY_RARITY, roll, starter, gift, plausible, rarityOf, isBasic, STORY_REWARDS, GIFTS };

@@ -68,7 +68,7 @@ async function shrink(code) {
   // works it out again from its own copy (index.js, op hello -> intact).
   const S = (() => { const m = { exports: {} }; new Function('module', 'window', unwait(engine))(m, {}); return m.exports; })();
   S.setData(cards);
-  const F = require(path.join(WEB, 'referee.js')).make(S, require(path.join(WEB, 'deckrules.js')).make(S.CARDS, set1));
+  const F = require(path.join(WEB, 'referee.js')).make(S, require(path.join(WEB, 'deckrules.js')).make(S.CARDS, set1), { skills: require(path.join(WEB, 'skills.js')) });
   const st = cards.decks.filter((d) => d.group === 'Starter decks');
   const fixture = { seed: 20261115, decks: [st[0].cards, st[1].cards], capes: [st[0].capes[0], st[1].capes[0]], names: ['Ann', 'Bo'] };
   const serverData = { cards: cards.cards, capes: cards.capes, decks: [] };
@@ -85,6 +85,7 @@ async function shrink(code) {
     'packs.js': await shrink(wrap(read('packs.js'), 'web/packs.js')),
     'packdata.js': `${head('server/set1.json, server/rarity.json and the starter decks in web/cards.json')}export default ${JSON.stringify({ set1: packSet, decks: starters })};\n`,
     'referee.js': await shrink(wrap(read('referee.js'), 'web/referee.js')),
+    'skills.js': await shrink(wrap(read('skills.js'), 'web/skills.js')),
     'version.js': `${head('web/engine.js + web/cards.json')}export const VERSION = '${version}';\n` +
       `export const FINGERPRINT = '${fingerprint}';\nexport const FIXTURE = ${JSON.stringify(fixture)};\n`,
   };

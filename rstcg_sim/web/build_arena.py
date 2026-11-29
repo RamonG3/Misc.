@@ -53,6 +53,10 @@ parts = {
     "/*__CLOUD__*/": read("cloudsave.js"),
     "/*__PACKS__*/": read("packs.js"),
     "/*__STORY__*/": read("story.js"),
+    "/*__SKILLS__*/": read("skills.js"),
+    # the skills' icons and level-up jingles (arena_skills.py, from art/skills); a page built without them shows
+    # a plain badge for an icon and plays the synthesized level-up fanfare
+    "/*__SKILLART__*/": read("arena_skills.js") if os.path.exists(os.path.join(HERE, "arena_skills.js")) else "window.ARENA_SKILLS = {icons: {}, jingles: {}};",
     "/*__VERSION__*/": "window.RSTCG_VERSION = %s;" % json.dumps(version_stamp()),
     "/*__ENGINESYNC__*/": engine_without_waiting(read("engine.js")),
     "/*__BOTLEVELS__*/": read("bot_levels.js"),
@@ -65,4 +69,6 @@ os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
 out = os.path.join(HERE, "dist", "arena.html")
 open(out, "w").write(src)
 sounds = json.loads(parts["/*__SOUNDS__*/"][len("window.ARENA_SOUNDS = "):-1])
-print(out, len(src) // 1024, "KB", "version", version_stamp(), "|", len(sounds), "recorded sounds (spells, runes and prayers)")
+skill_art = parts["/*__SKILLART__*/"]
+jingles = skill_art.count("data:audio/")
+print(out, len(src) // 1024, "KB", "version", version_stamp(), "|", len(sounds), "recorded sounds (spells, runes and prayers)", "|", jingles, "level-up jingles")

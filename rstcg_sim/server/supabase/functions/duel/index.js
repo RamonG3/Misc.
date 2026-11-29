@@ -29,6 +29,10 @@
 //   reset                         -> { bank }           back to the starter decks and 0 GP (Story Mode's rewards stay)
 //   story { keys: ['ch1:A'] }     -> { bank, done: [key] }  Story Mode: the card a road gives (packs.js STORY_REWARDS),
 //                                    as the device reports finishing it (believed, like bot duels), each key once ever
+//   skill { keys: ['Attack:10'] } -> { bank, done: [key] }  a skill level's GP (skills.js REWARDS), as the device reports
+//                                    reaching it (believed, like bot duels), each key once ever (SKILLS_BRIEF.md)
+//   pack { skill: 'Attack:40:1' } -> { bank, cards }        a skill level's free pack, opened by the server: each key once
+//                                    ever, and asking again gives the same cards
 // Online duels are paid by the database as the result is recorded (duel_append), and a deck taken online must
 // be one you own (challenge, join, rematch).
 //
@@ -40,11 +44,12 @@ import DR from './gen/deckrules.js';
 import PK from './gen/packs.js';
 import PD from './gen/packdata.js';
 import REF from './gen/referee.js';
+import SKM from './gen/skills.js';
 import { VERSION, FINGERPRINT, FIXTURE } from './gen/version.js';
 
 S.setData(DATA);
-const F = REF.make(S, DR.make(S.CARDS, RARITY));
-const P = PK.make(S.CARDS, PD.set1, PD.decks);
+const F = REF.make(S, DR.make(S.CARDS, RARITY), { skills: SKM });
+const P = PK.make(S.CARDS, PD.set1, PD.decks, SKM);
 
 const BASE = Deno.env.get('SUPABASE_URL');
 const SECRET = (() => { try { return JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').default || null; } catch { return null; } })();
@@ -328,11 +333,13 @@ const OPS = {
   },
   async pack(uid, b) {
     await bankOrOops(uid);
-    const free = b.free === true, ref = free ? 'free' : String(b.ref || '');
-    if (!free && !/^pack:[\w-]{8,40}$/.test(ref)) throw new Oops('bad', 'Unknown request.');
+    const skill = typeof b.skill === 'string' ? b.skill : null;
+    if (skill !== null && !SKM.isPack(skill)) throw new Oops('bad', 'Unknown request.');
+    const free = b.free === true, ref = skill ? `skill:${skill}` : free ? 'free' : String(b.ref || '');
+    if (!skill && !free && !/^pack:[\w-]{8,40}$/.test(ref)) throw new Oops('bad', 'Unknown request.');
     const cards = {};
     for (const c of P.roll(rnd)) cards[c.name] = (cards[c.name] || 0) + 1;
-    const r = await rpc('bank_apply', { p_user: uid, p_ref: ref, p_kind: free ? 'free' : 'pack', p_gp: free ? 0 : -PK.PACK_COST, p_cards: cards, p_packs: 1, p_free: free });
+    const r = await rpc('bank_apply', { p_user: uid, p_ref: ref, p_kind: skill ? 'skill-pack' : free ? 'free' : 'pack', p_gp: free || skill ? 0 : -PK.PACK_COST, p_cards: cards, p_packs: 1, p_free: free && !skill });
     if (!r.ok) {
       if (r.why === 'short') throw new Oops('short', `A pack costs ${PK.PACK_COST} GP.`, 409);
       if (r.why === 'free') throw new Oops('free', 'Your free pack has already been opened.', 409);
@@ -352,6 +359,19 @@ const OPS = {
     const coll = await withStory(uid, P.starter().coll, []);
     const bank = await rpc('bank_set', { p_user: uid, p_ref: `reset:${Date.now()}`, p_kind: 'reset', p_gp: 0, p_coll: coll, p_packs: 0, p_free: false });
     return { bank: await gifts(uid, bank, PK.GIFTS) };          // the starter decks hold every gift
+  },
+  async skill(uid, b) {
+    const keys = Array.isArray(b.keys) ? b.keys.slice(0, 40) : [];
+    let bank = await bankOrOops(uid);
+    const done = [];
+    for (const key of keys) {
+      const gp = SKM.gpOf(key);
+      if (!gp) continue;
+      const r = await rpc('bank_apply', { p_user: uid, p_ref: `skill:${key}`, p_kind: 'skill', p_gp: gp, p_cards: null, p_packs: 0, p_free: false });
+      if (r.bank) bank = r.bank;
+      if (r.ok) done.push(key);
+    }
+    return { bank, done };
   },
   async story(uid, b) {
     const keys = Array.isArray(b.keys) ? b.keys.slice(0, 20) : [];

@@ -128,6 +128,14 @@ const tick = () => new Promise((r) => setImmediate(r));
     check('merge: finished roads from both devices', sm.roads.ch1.join() === 'A,B', JSON.stringify(sm.roads));
     check('merge: where you are in the story is this device\'s when it moved here', sm.main.i === 9);
     check('merge: a replay started there is kept', sm.replay && sm.replay.node === 'b_road');
+    {   // skills (2026-11-29): XP adds up from both devices; rewards given or packs opened on either stay so
+      const kb = { skills: { xp: { Attack: 100, Magic: 50 }, got: ['Attack:10'], opened: [] } };
+      const kl = clone(kb); kl.skills.xp.Attack = 400; kl.skills.got.push('Attack:20');
+      const kr = clone(kb); kr.skills.xp.Magic = 300; kr.skills.xp.Cooking = 80; kr.skills.opened = ['Attack:40:1'];
+      const km = C.merge(kb, kl, jsonb(kr)).skills;
+      check('merge: skill XP from both devices adds up', km.xp.Attack === 400 && km.xp.Magic === 300 && km.xp.Cooking === 80, JSON.stringify(km.xp));
+      check('merge: skill rewards given and packs opened on either device', km.got.includes('Attack:10') && km.got.includes('Attack:20') && km.opened.includes('Attack:40:1'), JSON.stringify(km));
+    }
     check('merge: an old save with no story merges as it is', C.same(C.merge({ gp: 1 }, { gp: 1 }, { gp: 1 }), { gp: 1 }));
     const reset = C.merge(base, START(), jsonb(clone(base)));
     check('merge: a reset here resets the save', reset.gp === 0 && reset.wins === 0 && reset.losses === 0 && !reset.packs && !reset.online.wins && !reset.tutorial && !reset.lastPack &&

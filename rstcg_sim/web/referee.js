@@ -6,7 +6,10 @@
  * move list; the first question the list can't answer is the decision now pending. Replaying a whole duel
  * takes about a millisecond.
  *
- *   const F = RSTCGReferee.make(S, D)   // S: the synchronous engine, data set; D: RSTCGDeckRules.make(...)
+ *   const F = RSTCGReferee.make(S, D, { skills })   // S: the synchronous engine, data set; D: RSTCGDeckRules.make(...);
+ *                                       skills: RSTCGSkills (skills.js), to count each player's XP as the duel is played
+ *                                       (2026-11-29): its 'xp' events go out with the others, and view() says the seat's
+ *                                       total for the duel so far (`xp`), so a screen that starts afresh still knows it
  *   F.entry(cards, cape)                // problems with a deck and cape brought online ([] = fine)
  *   F.state(setup, moves)               // { pending: {seat, t} | null, result: {winner, reason} | null, late }
  *   F.accept(setup, moves, seat, seq, move)  // checks a player's move -> { move, ...state after it } (or throws Refused)
@@ -55,8 +58,9 @@
   const counted = (cards) => { const n = {}; for (const c of cards.slice().sort()) n[c] = (n[c] || 0) + 1; return n; };
   const BAD = {};                     // "that answer doesn't fit"
 
-  function make(S, D) {
+  function make(S, D, opts = {}) {
     const { CARDS, CAPES } = S;
+    const SK = opts.skills || null;          // XP is counted beside the duel; it never changes it
 
     // The seat's picture of the duel.
     function seatState(g, seat) {
@@ -131,6 +135,7 @@
         discard_choice: (g, i) => ask(g, 'discard', i, {}),
       };
       const g = new S.Game([inOrder(setup.decks[0]), inOrder(setup.decks[1])], [agent, agent], setup.seed, { capes: setup.capes.slice() }, names);
+      if (SK) SK.watch(g);
       let pending = null, result = null;
       try {
         while (g.winner === null && g.turn < MAX_TURNS) g.play_turn();
@@ -204,6 +209,7 @@
       const r = replay(setup, moves, { viewer: seat, since: catchUp ? since : moves.length });
       const last = r.points[r.points.length - 1];
       const out = { seq: moves.length, you: seat, state: last.state, result: r.result, strikes: r.late, pending: pendingView(r.pending, seat) };
+      if (SK) out.xp = SK.tally(r.g.events, seat);
       if (catchUp && since < moves.length) {
         out.steps = [];
         for (let m = since; m < moves.length; m++) {

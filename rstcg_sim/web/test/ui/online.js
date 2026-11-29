@@ -211,11 +211,17 @@ const post = (p, b) => fetch(SERVER + p, { method: 'POST', body: JSON.stringify(
   for (const P of [ann, bo]) await until(P, () => window.__arena.ui.screen === 'result', null, 'the result screen', 30000);
   await sleep(2600);
   await both((P) => P.shot(`10_${P.name}_result`));
-  const res = async (P) => P.A(() => { const r = window.__arena.ui.result, p = window.__arena.profile; return { won: r.won, reason: r.reason, pay: r.pay, gp: p.gp, online: p.online }; });
+  const res = async (P) => P.A(() => { const r = window.__arena.ui.result, p = window.__arena.profile; return { won: r.won, reason: r.reason, pay: r.pay, gp: p.gp, online: p.online, skills: r.skills, xp: p.skills && p.skills.xp }; });
   const ra = await res(ann), rb = await res(bo);
+  // skills (2026-11-29): the referee counted each player's XP; it joined their skills, and any level's GP was paid
+  for (const [who, r] of [['Ann', ra], ['Bo', rb]]) {
+    ok(r.skills && r.skills.gains.length > 0, `${who} earned XP online: ${JSON.stringify(r.skills)}`);
+    if (r.skills) ok(r.skills.gains.every((g) => r.xp[g.skill] === g.xp), `${who}'s XP joined the skills: ${JSON.stringify(r.xp)}`);
+  }
+  const lvGP = (r) => (r.skills ? r.skills.gp : 0);
   if (stillOn) {
-    ok(ra.won && ra.reason === 'concede' && ra.pay === 100 && ra.gp === 100, `Ann's result: ${JSON.stringify(ra)}`);
-    ok(!rb.won && rb.reason === 'concede' && rb.pay === 0 && rb.gp === 0, `Bo's result: ${JSON.stringify(rb)}`);
+    ok(ra.won && ra.reason === 'concede' && ra.pay === 100 && ra.gp === 100 + lvGP(ra), `Ann's result: ${JSON.stringify(ra)}`);
+    ok(!rb.won && rb.reason === 'concede' && rb.pay === 0 && rb.gp === lvGP(rb), `Bo's result: ${JSON.stringify(rb)}`);
   } else console.log('(the duel ended on its own:', JSON.stringify(ra), JSON.stringify(rb), ')');
   ok(!(await ann.A(() => JSON.parse(localStorage.getItem('rstcg-online-v1') || '{}').duel)), 'the finished duel is still saved to resume');
 

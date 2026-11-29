@@ -20,6 +20,8 @@ const tests = [
   ['every screen shape (layouts)', [T('layouts.js')]],
   ['the menu\'s tour of places (menutour)', [T('menutour.js')]],
   ['recorded spell sounds (spellsound)', [T('spellsound.js')]],
+  ['skills: XP drops, level-ups, jingles, rewards (skills)', [T('skills.js')]],
+  ['skills: the curve, the table, XP counted beside real duels, in node (skills_test)', [path.join(__dirname, '..', 'skills_test.js')]],
   ['installable app (pwa)', [T('pwa.js')]],
   ['online duels, two browsers (online)', [T('online.js'), '40']],
   ['the cloud save, in node (cloud_test)', [path.join(__dirname, '..', 'cloud_test.js'), '3000']],

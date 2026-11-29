@@ -386,6 +386,38 @@ html, body { touch-action: manipulation; }
 .float { position: absolute; font-family: var(--display); font-weight: 700; font-size: 54px; line-height: 1; animation: rise 1.3s ease-out forwards; text-shadow: 0 3px 0 rgba(0,0,0,.6), 0 0 18px currentColor; }
 .float.cape { color: var(--gold-hi); } .float.capebot { color: var(--bot-hi); }
 .float.hurt { color: var(--hurt); } .float.heal { color: var(--heal); } .float.soak { color: var(--bot-hi); font-size: 30px; }
+/* Skills (SKILLS_BRIEF.md): XP drops, the level-up notice, the Skills screen, the results' XP */
+.xpd { position: absolute; display: flex; align-items: center; gap: 5px; transform: translate(-50%, -100%); padding: 3px 10px 3px 4px; border-radius: 20px; background: rgba(16,12,9,.82); border: 1.5px solid rgba(243,210,122,.55); font-family: var(--display); font-weight: 700; color: #fff3d1; font-size: 22px; line-height: 1; white-space: nowrap; opacity: 0; animation: xprise 1.15s ease-out forwards; }
+.xpd b { color: #fff25e; } .xpd small { font-size: 13px; color: var(--muted); }
+.xpd.still { animation-name: xpstill; }
+@keyframes xprise { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.85); } 15% { opacity: 1; transform: translate(-50%, -100%) scale(1); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, calc(-100% - 46px)); } }
+@keyframes xpstill { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+.lvup { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); z-index: 3; animation: lvin .35s ease-out both; }
+.lvup.out { animation: lvout .45s ease-in both; }
+.lvin { display: flex; align-items: center; gap: 18px; padding: 14px 30px 14px 18px; border-radius: 14px; background: linear-gradient(180deg, rgba(40,30,20,.97), rgba(20,15,11,.97)); border: 2px solid var(--gold-hi); box-shadow: 0 0 0 4px rgba(0,0,0,.5), 0 0 40px rgba(243,210,122,.45), 0 14px 30px rgba(0,0,0,.7); }
+.lvh { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spacing: .06em; color: var(--gold-hi); text-shadow: 0 0 18px rgba(243,210,122,.6); }
+.lvt { font-size: 21px; font-weight: 700; color: var(--cream); } .lvt b { color: #fff25e; font-size: 24px; }
+.lvr { font-size: 15px; font-weight: 800; color: #b9e3a5; letter-spacing: .02em; }
+@keyframes lvin { from { opacity: 0; transform: translate(-50%, -30px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes lvout { to { opacity: 0; transform: translate(-50%, -20px); } }
+.calm .lvup, .calm .lvup.out { animation-duration: .01s; }
+.sktile { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--k) * 16px); padding: 16px 20px; border-radius: 14px; background: rgba(26,20,16,.9); border: 1.5px solid rgba(201,165,75,.45); box-shadow: inset 0 0 0 1px rgba(0,0,0,.4), 0 8px 18px rgba(0,0,0,.5); overflow: hidden; }
+.skn { font-family: var(--display); font-weight: 700; font-size: calc(var(--k) * 26px); color: var(--parch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.skl { display: flex; align-items: baseline; gap: 6px; font-family: var(--display); color: var(--muted); font-size: calc(var(--k) * 20px); } .skl b { font-size: calc(var(--k) * 54px); color: var(--c); line-height: 1; }
+.skbar { height: calc(var(--k) * 14px); border-radius: 6px; background: rgba(0,0,0,.55); border: 1px solid rgba(201,165,75,.35); overflow: hidden; }
+.skbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--c), #fff3d1); border-radius: 6px; }
+.skx { font-size: calc(var(--k) * 18px); font-weight: 700; color: var(--muted); line-height: 1.35; }
+.skr { font-size: calc(var(--k) * 17px); font-weight: 800; color: #b9e3a5; }
+.skchip { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(26,20,16,.85); border: 1px solid rgba(201,165,75,.4); font-size: 14px; font-weight: 800; color: var(--cream); white-space: nowrap; }
+.skchip b { font-family: var(--display); font-size: 17px; color: var(--gold-hi); }
+#stage.phone .skchip { height: 40px; padding: 0 12px; font-size: 17px; } #stage.phone .skchip b { font-size: 20px; }
+.rxpanel { position: absolute; width: 470px; display: flex; flex-direction: column; gap: 8px; padding: 18px 22px; border-radius: 14px; background: rgba(16,12,9,.78); border: 1.5px solid rgba(201,165,75,.4); }
+.rxpanel.gold { border-color: rgba(243,210,122,.8); box-shadow: 0 0 30px rgba(243,210,122,.25); }
+.rxrow { display: flex; align-items: center; gap: 12px; height: 40px; }
+.rxn { font-family: var(--display); font-weight: 700; font-size: 21px; color: var(--parch); }
+.rxx { margin-left: auto; font-family: var(--display); font-size: 22px; color: #fff25e; }
+.rxl { width: 128px; text-align: right; font-size: 16px; font-weight: 800; color: var(--muted); } .rxl.up { color: #b9e3a5; } .rxl.up b { color: #fff25e; font-size: 20px; }
+.rxw { margin-left: auto; font-size: 17px; font-weight: 800; color: #b9e3a5; text-align: right; }
 @keyframes rise { from { transform: translateY(10px) scale(.7); opacity: 0; } 15% { transform: translateY(0) scale(1.1); opacity: 1; } to { transform: translateY(-70px); opacity: 0; } }
 .logtab { position: absolute; left: 1766px; top: 22px; width: 58px; height: 58px; padding: 0; border: 1.5px solid var(--gold); border-radius: 12px; background: #241c16;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; box-shadow: 0 6px 14px rgba(0,0,0,.6); z-index: 40; }
@@ -935,6 +967,8 @@ html, body { touch-action: manipulation; }
 <script>/*__CLOUD__*/</script>
 <script>/*__PACKS__*/</script>
 <script>/*__STORY__*/</script>
+<script>/*__SKILLS__*/</script>
+<script>/*__SKILLART__*/</script>
 <script>/*__VERSION__*/</script>
 <script>
 (function () {
@@ -1650,12 +1684,15 @@ html, body { touch-action: manipulation; }
         if (k && (!STAYS.has(k) || k === 'material' || k === 'buff' || k === 'shield' || isSummon(hint.name))) AU.clip(hint.name, { v: clipV(hint.name) });
         for (const e of evs) if (e.type === 'react' && CARDS[e.card] && CARDS[e.card].kind === 'prayer') AU.clip(e.card, { v: PRAYER_V });
       }
-      if (held) held.el.remove(); $('#reveal').innerHTML = ''; render(); return;
+      if (held) held.el.remove(); $('#reveal').innerHTML = ''; render();
+      xpSettle(evs, ui.replaying || ui.intro || !before || anim.xpQuiet); anim.xpQuiet = false;
+      return;
     }
     const R0 = capture();
     anim.playing = true;
     try { await playChanges(g, before, after, evs, { hint, held, reactFrom, drop }, R0, T); }
     finally { anim.playing = false; if (held && held.el.isConnected) held.el.remove(); $('#reveal').innerHTML = ''; render(); }
+    xpSettle(evs, anim.xpQuiet); anim.xpQuiet = false;   // your XP rises off what earned it once the move has landed
   }
 
   async function playChanges(g, B, A, evs, ctx, R0, T) {
@@ -2296,6 +2333,7 @@ html, body { touch-action: manipulation; }
     const g = new R.Game(decks, agents, config.seed, Object.assign({ capes }, config.tutorial ? TUT_RULES : {},
       config.story && config.story.location ? { locked_location: config.story.location } : {}), names);
     wrapApply(g);
+    if (!config.tutorial) SK.watch(g);            // skills: XP counted beside the duel (never the tutorial's)
     ui.you = you;
     if (config.tutorial) tutStack(g, you);
     return g;
@@ -2313,6 +2351,7 @@ html, body { touch-action: manipulation; }
     const g = buildGame(config);
     ui.g = g;
     Object.assign(anim, { shown: snap(g), ev: g.events.length, hint: null, held: null, drop: null, reactFrom: null, playing: false, inApply: false });
+    xpDuelStart(ui.replaying);                    // a resumed duel works its XP out again, showing nothing until it's caught up
     if (!ui.replaying) saveGame();
     const token = (ui.token = {});
     sayStop();
@@ -2493,6 +2532,7 @@ html, body { touch-action: manipulation; }
       try { for (const st of v.steps) { if (ui.od !== od) return; await odStep(od, st); } } finally { if (quiet) { ui.replaying = false; od.quiet = false; } }
     } else if (v.log) odRedraw(od, v);     // too far behind to catch up move by move: the duel as it stands
     if (ui.od !== od) return;
+    if (v.xp) { od.xp = v.xp; ui.xpLive = { ...v.xp }; }      // your XP this duel, as the referee counts it
     od.seq = v.seq; od.pending = v.pending; od.result = v.result; od.strikes = v.strikes || od.strikes; od.state = v.state;
     od.deadline = v.deadline ? Date.parse(v.deadline) : null;
     odSave(od);
@@ -2656,6 +2696,8 @@ html, body { touch-action: manipulation; }
     ui.config = { online: true, match: id, opp: od.opp, names: v.names, seed: `online:${id}`, level: null };
     ui.g = g; ui.you = v.you; ui.od = od; ui.screen = 'duel'; ui.intenseOn = false;
     Object.assign(anim, { shown: snap(g), ev: g.events.length, hint: null, held: null, drop: null, reactFrom: null, playing: false, inApply: false });
+    xpDuelStart(false);
+    if (v.xp && !from) { od.xp = v.xp; ui.xpLive = { ...v.xp }; }
     odSave(od);
     od.unwatch = ON.watch(id, (row) => { if (ui.od === od && (row.seq !== od.seq || row.status !== 'playing')) odSync(); });
     od.ticker = setInterval(odTick, 250);
@@ -2704,13 +2746,14 @@ html, body { touch-action: manipulation; }
       profile.onlinePaid = [...paid, od.match].slice(-40);
       saveProfile();
     }
+    const skills = fresh ? skillsCommit(od.xp || ui.xpLive) : null;          // the duel's XP (the referee counted it), once
     odClose(od);
     onlineSave({ duel: null });
     bankSync(true);                              // the server has paid it: fetch the bank's word on it
     const p = g.players[you], b = g.players[1 - you];
     ui.result = { online: { match: od.match, opp: od.opp, again: null, room: null, offered: false, busy: false, error: '' },
       won, draw, conceded: res.reason === 'concede' && !won, quit, reason: res.reason, turn: g.turn + 1, youLp: p.lp, botLp: b.lp, pay, before, after: profile.gp,
-      shown: before, ticked: false, cape: res.reason === 'cape' ? (won ? p : b).cape_name : null, config: ui.config, g };
+      shown: before, ticked: false, skills, cape: res.reason === 'cape' ? (won ? p : b).cape_name : null, config: ui.config, g };
     ui.screen = 'result';
     render();
     AU.sting(won ? 'victory' : 'defeat');
@@ -3549,7 +3592,7 @@ html, body { touch-action: manipulation; }
   const cloud = { live: false, state: 'idle', busy: null, again: false, timer: 0, retry: 0, ask: null, looked: 0, leaving: 0, err: '' };
   ui.acct = { state: null, ways: null, email: '', emailErr: '', code: '', codeErr: '', kind: null, busy: false, msg: '', note: '', confirm: null };
   const saveProfile = () => { store.set(PROFILE, profile); cloudTouch(); };
-  const settings = Object.assign({ motion: 'full', music: 'med', sfx: 'med', tips: 'on', cardtext: 'normal' }, store.get('rstcg-settings') || {});
+  const settings = Object.assign({ motion: 'full', music: 'med', sfx: 'med', tips: 'on', cardtext: 'normal', xpdrops: 'on' }, store.get('rstcg-settings') || {});
   const applyCardText = () => document.documentElement.classList.toggle('bigtext', settings.cardtext === 'large');
   applyCardText();
   const VOL = { music: { off: 0, low: 0.3, med: 0.55, high: 0.85 }, sfx: { off: 0, low: 0.4, med: 0.8, high: 1 } };
@@ -3578,6 +3621,7 @@ html, body { touch-action: manipulation; }
     swords: '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M6 34L30 10M24 6h10v10M10 22l8 8M4 36l6-2-4-4z" fill="none" stroke="#fff3d1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     resume: '<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M12 7l20 13-20 13z" fill="none" stroke="#fff3d1" stroke-width="3" stroke-linejoin="round"/></svg>',
     globe: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="#cdbf9f" stroke-width="2"/><path d="M3 14h22M14 3c4 4 4 18 0 22M14 3c-4 4-4 18 0 22" fill="none" stroke="#cdbf9f" stroke-width="2"/></svg>',
+    skills: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 24V17M11 24V12M18 24V8M25 24V3" fill="none" stroke="#f3d27a" stroke-width="3.2" stroke-linecap="round"/><path d="M2 26h24" stroke="#f3d27a" stroke-width="2" stroke-linecap="round"/></svg>',
     decks: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="7" width="16" height="19" rx="2" fill="none" stroke="#f3d27a" stroke-width="2"/><rect x="9" y="2" width="16" height="19" rx="2" fill="#1a1410" stroke="#f3d27a" stroke-width="2"/></svg>',
     packs: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M6 3h16l2 4v18H4V7z" fill="none" stroke="#f3d27a" stroke-width="2" stroke-linejoin="round"/><path d="M4 8h20M10 3l-1 5M18 3l1 5" stroke="#f3d27a" stroke-width="2"/></svg>',
     book: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M4 5h8c1.5 0 2 1 2 2v17c0-1-1-2-2-2H4zM24 5h-8c-1.5 0-2 1-2 2v17c0-1 1-2 2-2h8z" fill="none" stroke="#f3d27a" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -3722,7 +3766,8 @@ html, body { touch-action: manipulation; }
         ${resume}${play}
         <button type="button" class="mi" data-do="story">${ICN.story}Story${storyData().main ? `<span class="side">CH ${STY.chapter(storyData().main.ch).n}</span>` : '<span class="side free">NEW</span>'}</button>
         <button type="button" class="mi" data-do="online"${ON ? '' : ' disabled'}>${ICN.globe}Play Online${rec}</button>
-        <button type="button" class="mi" data-do="decks">${ICN.decks}Decks<span class="side">${profile.decks.length}</span></button>
+        <div class="mipair"><button type="button" class="mi" data-do="decks">${ICN.decks}Decks<span class="side">${profile.decks.length}</span></button>
+        <button type="button" class="mi" data-do="skills">${ICN.skills}Skills<span class="side">${totalLevel()}</span></button></div>
         <button type="button" class="mi" data-do="packs">${ICN.packs}Packs<span class="side">${PACK_COST} GP</span></button>
         <button type="button" class="mi" data-do="tutorial">${ICN.tut}Tutorial${profile.tutorialPack ? '' : '<span class="side free">FREE PACK</span>'}</button>
         <div class="mipair"><button type="button" class="mi" data-do="how">${ICN.book}How to Play</button>
@@ -3835,7 +3880,8 @@ html, body { touch-action: manipulation; }
       body = `<div style="display:flex;align-items:center;gap:14px">${ICN.gear}<span class="ttl" style="font-size:34px">Settings</span>${close}</div>
         ${ON ? `<div class="setrow"><span>Account<small>${inn ? `Signed in${me.email ? ` as ${esc(me.email)}` : ''}. Your progress is saved to your account` : 'Sign in to keep your progress and carry on from any device'}</small></span>
           <button type="button" class="btn-d" data-do="account" style="height:44px;padding:0 18px;font-size:15px">${inn ? 'Your account' : 'Sign in'}</button></div>` : ''}
-        <div class="setrow"><span>Bot speed<small>How long the bot takes to think and show each move</small></span>${seg('speed', 'normal', 'Normal')}${seg('speed', 'fast', 'Fast')}</div>
+        <div class="setrow setpair"><span>Bot speed<small>How long the bot takes to think and show each move</small></span>${seg('speed', 'normal', 'Normal')}${seg('speed', 'fast', 'Fast')}
+          <span class="sp2">XP drops<small>The little "+20 XP" rising off a card</small></span>${seg('xpdrops', 'on', 'On')}${seg('xpdrops', 'off', 'Off')}</div>
         <div class="setrow setpair"><span>Card text<small>Large: bigger, bolder words on cards, for a TV</small></span>${seg('cardtext', 'normal', 'Normal')}${seg('cardtext', 'large', 'Large')}
           <span class="sp2">Animations<small>Reduced skips the deal, flights and banners</small></span>${seg('motion', 'full', 'Full')}${seg('motion', 'reduced', 'Reduced')}</div>
         <div class="setrow"><span>Music<small>Menu songs, battle songs that build when a deck runs low, and Story Mode's own</small></span>${['off', 'low', 'med', 'high'].map((x) => seg('music', x, x === 'med' ? 'Medium' : x[0].toUpperCase() + x.slice(1))).join('')}</div>
@@ -4186,7 +4232,7 @@ html, body { touch-action: manipulation; }
   function bankSnapshot() {
     const p = profile;
     return { gp: p.gp, coll: p.coll, packs: p.packs, wins: p.wins, losses: p.losses, online: p.online || null, tutorialPack: !!p.tutorialPack,
-      story: { claimed: { ...storyData().claimed } }, gifts: Array.isArray(p.gifts) ? [...p.gifts] : [] };
+      story: { claimed: { ...storyData().claimed } }, gifts: Array.isArray(p.gifts) ? [...p.gifts] : [], skills: { xp: { ...skillsData().xp } } };
   }
   // the bank's numbers onto this device: what the server has, plus the bot duels it hasn't heard about yet
   // A Story Mode reward on a banked device: kept for the server (rstcg-bank-v1's `story`) and shown at once, as
@@ -4198,11 +4244,21 @@ html, body { touch-action: manipulation; }
     bankApply(true);
     bankSync();
   }
+  // A skill level's GP on a banked device: kept for the server (rstcg-bank-v1's `skill`) and shown at once, as a
+  // story reward is. The server pays each key once ever (the `skill` request).
+  function bankSkill(keys) {
+    const k = bankKept();
+    if (!k.uid || !k.bank) return;
+    const have = k.skill || [];
+    store.set(BANK, { ...k, skill: [...have, ...keys.filter((x) => !have.includes(x))] });
+    bankApply(true);
+    bankSync();
+  }
   function bankApply(quiet) {
     if (!banked()) return;
     const k = bankKept();
     if (!k.bank) return;
-    const owed = (k.claims || []).reduce((s, c) => s + c.pay, 0);
+    const owed = (k.claims || []).reduce((s, c) => s + c.pay, 0) + (k.skill || []).reduce((s, key) => s + SK.gpOf(key), 0);
     const was = JSON.stringify([profile.gp, profile.coll, profile.packs]);
     profile.gp = k.bank.gp + owed; profile.coll = { ...k.bank.coll }; profile.packs = k.bank.packs;
     for (const key of k.story || []) { const c = RSTCGPacks.STORY_REWARDS[key]; if (c && !(k.bank.coll[c] > 0)) profile.coll[c] = 1; }   // a story reward not sent yet
@@ -4248,6 +4304,12 @@ html, body { touch-action: manipulation; }
             const left = (now.claims || []).filter((c) => !gone.has(c.ref));
             store.set(BANK, { ...now, bank: r.bank, claims: left });
             if (left.length) bk.again = true;
+          } else if ((k.skill || []).length) {
+            const sent = [...k.skill];
+            const r = await ON.call('skill', { keys: sent });
+            const now = bankKept();
+            if (now.uid !== a.uid) return;
+            store.set(BANK, { ...now, bank: r.bank, skill: (now.skill || []).filter((x) => !sent.includes(x)) });
           } else if ((k.story || []).length) {
             const sent = [...k.story];
             const r = await ON.call('story', { keys: sent });
@@ -4275,7 +4337,7 @@ html, body { touch-action: manipulation; }
   function bankLook() {
     if (!account() || bk.busy || bk.timer) return;
     const k = bankKept();
-    if (k.uid !== account().uid || (k.claims || []).length || (k.story || []).length || Date.now() - bk.looked > 15e3) bankSync();
+    if (k.uid !== account().uid || (k.claims || []).length || (k.story || []).length || (k.skill || []).length || Date.now() - bk.looked > 15e3) bankSync();
   }
   // "which progress do you keep?": the account's side is its bank (its cloud save no longer carries GP or cards)
   async function bankPeek() {
@@ -4293,15 +4355,15 @@ html, body { touch-action: manipulation; }
   }
   // A pack from the server (the tutorial's is free): the cards, in grantPack's shape, or null when it can't.
   // The pack's ref is kept until the server answers, so asking again after a lost answer can't buy a second one.
-  async function bankPack(free) {
+  async function bankPack(free, skill) {          // skill: a skill level's free pack, by its key ('Attack:40:1')
     if (ui.packBusy) return null;
     ui.packBusy = true; render();
     try {
       await bankSync();                          // its GP first: the bot duels it hasn't heard about
       let k = bankKept();
-      const ref = free ? null : k.packRef || `pack:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-      if (!free) store.set(BANK, { ...k, packRef: ref });
-      const r = await ON.call('pack', free ? { free: true } : { ref });
+      const ref = free || skill ? null : k.packRef || `pack:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      if (ref) store.set(BANK, { ...k, packRef: ref });
+      const r = await ON.call('pack', skill ? { skill } : free ? { free: true } : { ref });
       k = bankKept();
       store.set(BANK, { ...k, bank: r.bank, packRef: null });
       const before = { ...profile.coll }, seen = new Set();
@@ -5345,6 +5407,194 @@ html, body { touch-action: manipulation; }
   }
 
   // ---------- the duel is over: results and GP ----------
+  // =====================================================================================
+  // Skills and level-ups (SKILLS_BRIEF.md, Ramon's design, 2026-11-29). skills.js has the table, the curve and
+  // the rewards; this is the page's side:
+  //   - a duel's XP is counted beside it (skills.js watch(), in buildGame; online, by the referee): every gain is an
+  //     'xp' event, so a resumed duel works its XP out again from the duel itself and nothing counts twice;
+  //   - as each move settles, your gains rise off the card that earned them (XP drops, Settings can hide them) and a
+  //     new level shows its notice and plays its skill's jingle, the rest of the game ducked under it, never cut short;
+  //   - when the duel ends (won, lost, conceded, out of time) its XP joins your skills (skillsCommit) and the levels'
+  //     rewards are given: GP at once (through the bank on a banked device), free packs to open on the Packs screen,
+  //     the cards and icons "coming soon". Only your own XP is ever shown. The tutorial gives none.
+  // profile.skills = { xp: { Attack: 1234 }, got: ['Attack:10', 'Attack:40:1'], opened: ['Attack:40:1'] }
+  // (got: rewards given, by the bank's keys; opened: free packs opened). Old profiles start at level 1.
+  // =====================================================================================
+  const SK = window.RSTCGSkills;
+  const SKILL_ICON = (window.ARENA_SKILLS && window.ARENA_SKILLS.icons) || {};
+  const SKILL_COL = { Attack: '#ff9b85', Defence: '#c9d4e0', Ranged: '#9fd986', Prayer: '#f3e6a8', Magic: '#9cc3e6', Necromancy: '#c9a6f0',
+    Runecrafting: '#f0c27a', Smithing: '#d8b48a', Woodcutting: '#a9d98a', Cooking: '#ffb27a' };
+  function skillsData() {
+    if (!profile.skills || typeof profile.skills !== 'object') profile.skills = {};
+    const s = profile.skills;
+    if (!s.xp || typeof s.xp !== 'object') s.xp = {};
+    if (!Array.isArray(s.got)) s.got = [];
+    if (!Array.isArray(s.opened)) s.opened = [];
+    return s;
+  }
+  const skillXP = (s) => Math.max(0, +skillsData().xp[s] || 0);
+  const totalLevel = () => SK.SKILLS.reduce((t, s) => t + SK.levelOf(skillXP(s)), 0);
+  const skillPacksOwed = () => { const d = skillsData(); return d.got.filter((k) => SK.isPack(k) && !d.opened.includes(k)); };
+  function skillIcon(s, px) {
+    const src = SKILL_ICON[s];
+    return src ? `<img src="${src}" alt="" style="width:${px}px;height:${px}px;object-fit:contain;flex:none">`
+      : `<span style="display:inline-flex;align-items:center;justify-content:center;width:${px}px;height:${px}px;flex:none;border-radius:50%;background:#1a1410;border:2px solid ${SKILL_COL[s]};color:${SKILL_COL[s]};font-family:var(--display);font-weight:700;font-size:${Math.round(px * 0.5)}px">${s[0]}</span>`;
+  }
+  const rewardWords = (L) => { const r = SK.REWARDS[L]; return !r ? '' : r.gp ? `${r.gp.toLocaleString()} GP` : r.packs ? (r.packs === 1 ? 'A free pack' : `${r.packs} free packs`) : r.card ? 'An exclusive card (coming soon)' : 'A skillcape player icon (coming soon)'; };
+
+  // ---------- during a duel ----------
+  // ui.xpLive: this duel's XP so far ({ skill: xp }), as the settled moves have shown it. ui.xpBase: your skills'
+  // XP as the duel began (they only change when it ends). anim.xpQuiet: the next settle is a resumed duel
+  // catching up, which shows nothing.
+  ui.xpLive = {}; ui.xpBase = {};
+  const lvq = { queue: [], busy: false };
+  function xpDuelStart(quiet) {
+    ui.xpLive = {};
+    ui.xpBase = { ...skillsData().xp };
+    anim.xpQuiet = !!quiet;
+    lvq.queue = [];
+  }
+  // the xp events of one settle: counted, and (unless quiet) shown as drops and level-ups
+  function xpSettle(evs, quiet) {
+    const mine = evs.filter((e) => e && e.type === 'xp' && e.who === ui.you && SK.SKILLS.includes(e.skill));
+    if (!mine.length) return;
+    const shown = [];
+    for (const e of mine) {
+      const was = (ui.xpBase[e.skill] || 0) + (ui.xpLive[e.skill] || 0);
+      ui.xpLive[e.skill] = (ui.xpLive[e.skill] || 0) + e.xp;
+      const now = was + e.xp, from = SK.levelOf(was), to = SK.levelOf(now);
+      if (quiet) continue;
+      shown.push(e);
+      if (to > from) lvq.queue.push({ skill: e.skill, level: to, after: e });
+    }
+    if (!shown.length) return;
+    if (settings.xpdrops !== 'off') xpDrops(shown);
+    levelUps();
+  }
+  // where a gain rises from: the material's chip, the weapon, the shield, or the card's slot
+  const XP_SLOT = { weapon: 'weapon', thrown: 'weapon', bow: 'weapon', staff: 'weapon', shield: 'shield', armor: 'armor', arrows: 'ammo', buff: 'prayer', prayer: 'prayer' };
+  function xpSpot(e) {
+    const you = ui.you, c = e.card && CARDS[e.card];
+    let el = null;
+    if (e.at === 'weapon') el = at(`${you}:weapon`);
+    else if (e.at === 'block') el = at(`${you}:shield`);
+    else if (c && c.kind === 'material') el = at(`${you}:mt:${e.card}`) || at(`${you}:mats`);
+    else if (c && XP_SLOT[c.kind]) el = at(`${you}:${XP_SLOT[c.kind]}`);
+    if (el && el.getBoundingClientRect().width) { const r = stageXY(el); return { x: r.x + r.w / 2, y: r.y }; }
+    return { x: SW() / 2, y: SH() - 340 };       // a card that doesn't stay on the table: just above your hand
+  }
+  function xpDrops(list) {
+    const reduced = calm();
+    const byCard = {};
+    list.forEach((e, k) => {
+      const spot = xpSpot(e), key = `${e.card}|${e.at}`;
+      const n = byCard[key] = (byCard[key] || 0) + 1;            // a hybrid's second skill: a beat behind, a little to the side
+      const d = fxAdd(`xpd${reduced ? ' still' : ''}`, `${skillIcon(e.skill, 30)}<b>+${e.xp}</b><small>XP</small>`,
+        `left:${(spot.x + (n - 1) * 34).toFixed(0)}px;top:${(spot.y - 8 + (n - 1) * 10).toFixed(0)}px;animation-delay:${k * 140 + (n - 1) * 220}ms`);
+      d.dataset.skill = e.skill;
+      d.addEventListener('animationend', () => d.remove());
+      setTimeout(() => d.remove(), 2600 + k * 140);
+    });
+  }
+  // level-ups, one at a time: the notice for as long as its jingle plays, then the next
+  async function levelUps() {
+    if (lvq.busy) return;
+    lvq.busy = true;
+    try {
+      while (lvq.queue.length) {
+        const q = lvq.queue.shift();
+        if (lvq.queue.some((x) => x.skill === q.skill && x.level > q.level)) continue;   // a later level in the same skill: show that one
+        const box = fxAdd('lvup', `<div class="lvin">${skillIcon(q.skill, 84)}<div style="display:flex;flex-direction:column;gap:6px">
+          <span class="lvh">Level up!</span><span class="lvt">Your ${q.skill} level is now <b>${q.level}</b>.</span>
+          ${SK.REWARDS[q.level] ? `<span class="lvr">Reward: ${esc(rewardWords(q.level))}, after the duel</span>` : ''}</div></div>`);
+        box.dataset.skill = q.skill; box.dataset.level = q.level;
+        box.setAttribute('role', 'status');
+        const t0 = Date.now();
+        let secs = 0;
+        try { secs = await AU.jingle(q.skill, q.level >= 50); } catch (e) { secs = 0; }
+        const left = Math.max(0, (secs ? 400 : 3200) - (Date.now() - t0) + (secs ? 0 : 0));
+        if (left) await sleep(left);
+        box.classList.add('out');
+        await sleep(450);
+        box.remove();
+      }
+    } finally { lvq.busy = false; }
+  }
+
+  // ---------- when a duel ends ----------
+  // The duel's XP joins your skills, and each level reached gives its reward once (by its key, on any device).
+  // -> { gains: [{ skill, xp, from, to }], rewards: [{ skill, level, words }], gp }
+  function skillsCommit(xp) {
+    const d = skillsData(), gains = [], rewards = [];
+    let gp = 0;
+    const fresh = [];
+    for (const s of SK.SKILLS) {
+      const x = Math.max(0, Math.floor(+(xp && xp[s]) || 0));
+      if (!x) continue;
+      const before = skillXP(s), after = before + x;
+      d.xp[s] = after;
+      gains.push({ skill: s, xp: x, from: SK.levelOf(before), to: SK.levelOf(after) });
+      for (const L of SK.rewardsBetween(before, after)) {
+        rewards.push({ skill: s, level: L, words: rewardWords(L) });
+        for (const key of SK.rewardKeys(s, L)) if (!d.got.includes(key)) { d.got.push(key); fresh.push(key); }
+      }
+    }
+    const gpKeys = fresh.filter((k) => SK.gpOf(k));
+    gp = gpKeys.reduce((t, k) => t + SK.gpOf(k), 0);
+    if (gpKeys.length) {
+      if (banked()) bankSkill(gpKeys);                  // the bank pays it (shown at once, sent when it can be)
+      else profile.gp += gp;
+    }
+    saveProfile();
+    return { gains, rewards, gp };
+  }
+
+  // ---------- the Skills screen (off the main menu): RuneScape's stats panel ----------
+  function skillsHTML() {
+    const W = SW(), H = SH(), phone = H < 800;
+    const top = phone ? 104 : 120, track = phone ? 48 : 52;
+    const gridTop = top + track + (phone ? 12 : 20), gap = phone ? 12 : 18;
+    const gw = W - 120, gh = H - gridTop - (phone ? 20 : 40);
+    const tw = Math.floor((gw - gap * 4) / 5), th = Math.floor((gh - gap) / 2);
+    const big = th > 300, k = Math.max(1, Math.min(1.25, th / 330)).toFixed(2);   // the type grows with the tile
+    const tiles = SK.SKILLS.map((s) => {
+      const xp = skillXP(s), p = SK.progress(xp), next = SK.REWARD_LEVELS.find((L) => L > p.level);
+      const col = SKILL_COL[s];
+      return `<div class="sktile" data-skill="${s}" role="group" aria-label="${s} level ${p.level}" style="width:${tw}px;height:${th}px;--c:${col};--k:${k}">
+        <span class="skn">${s}</span>
+        <div style="display:flex;align-items:center;gap:${big ? 16 : 12}px">${skillIcon(s, big ? 72 : 56)}<span class="skl"><b>${p.level}</b><span>/ 99</span></span></div>
+        <div class="skbar" aria-hidden="true"><i style="width:${(p.frac * 100).toFixed(1)}%"></i></div>
+        <span class="skx">${xp.toLocaleString()} XP${p.level < 99 ? `<br>${(p.need - p.into).toLocaleString()} to level ${p.level + 1}` : '<br>Maxed'}</span>
+        ${next ? `<span class="skr">Level ${next}: ${esc(rewardWords(next))}</span>` : '<span class="skr">Every reward earned</span>'}
+      </div>`;
+    }).join('');
+    const totalXP = SK.SKILLS.reduce((t, s) => t + skillXP(s), 0);
+    const chips = SK.REWARD_LEVELS.map((L) => { const r = SK.REWARDS[L]; return `<span class="skchip"><b>${L}</b>${r.gp ? `${r.gp.toLocaleString()} GP` : r.packs ? `${r.packs} pack${r.packs > 1 ? 's' : ''}` : r.card ? 'a card' : 'cape icon'}</span>`; }).join('');
+    const owed = skillPacksOwed().length;
+    return `<div class="table"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 30%,rgba(243,210,122,.10) 0%,rgba(0,0,0,0) 55%),linear-gradient(180deg,rgba(12,9,7,.55),rgba(12,9,7,.85))"></div>
+      ${topBar('Skills', `Total level ${totalLevel()} · ${totalXP.toLocaleString()} XP`, 'menu')}
+      <div style="position:absolute;left:60px;right:60px;top:${top}px;height:${track}px;display:flex;align-items:center;gap:10px;flex-wrap:nowrap;overflow:hidden">
+        ${phone ? '' : '<span class="lbl" style="flex:none">Rewards, every skill</span>'}<div style="flex:1 1 auto;min-width:0;display:flex;gap:10px;overflow:hidden">${chips}</div>
+        ${owed ? `<button type="button" class="btn-g" data-do="packs" style="flex:none;height:${track - 6}px;padding:0 16px;font-size:16px">${owed} free pack${owed > 1 ? 's' : ''} to open</button>` : ''}</div>
+      <div style="position:absolute;left:60px;top:${gridTop}px;width:${gw}px;display:flex;flex-wrap:wrap;gap:${gap}px">${tiles}</div>`;
+  }
+
+  // ---------- the results screen: the duel's XP, and any level rewards ----------
+  // Two panels in the top corners of the 1920x1080 canvas (the title, the decks and the GP keep their places).
+  function resultSkillsHTML(r) {
+    const k = r && r.skills;
+    if (!k || !k.gains.length) return '';
+    const rows = k.gains.map((g) => `<div class="rxrow" data-skill="${g.skill}">${skillIcon(g.skill, 34)}<span class="rxn">${g.skill}</span>
+      <b class="rxx">+${g.xp.toLocaleString()}</b><span class="rxl${g.to > g.from ? ' up' : ''}">${g.to > g.from ? `Lv ${g.from} → <b>${g.to}</b>` : `Lv ${g.to}`}</span></div>`).join('');
+    const left = `<div class="rxpanel" style="left:70px;top:110px"><span class="lbl">XP this duel</span>${rows}</div>`;
+    if (!k.rewards.length) return left;
+    const got = k.rewards.map((w) => `<div class="rxrow">${skillIcon(w.skill, 34)}<span class="rxn">${w.skill} ${w.level}</span><span class="rxw">${esc(w.words)}</span></div>`).join('');
+    const packs = k.rewards.some((w) => SK.REWARDS[w.level].packs);
+    return `${left}<div class="rxpanel gold" style="right:70px;top:110px"><span class="lbl" style="color:var(--gold-hi)">Level rewards</span>${got}
+      ${packs ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">Free packs wait on the Packs screen.</span>' : ''}</div>`;
+  }
+
   function finishDuel(g, conceded = false) {
     sayStop();
     if (ui.config && ui.config.tutorial) {           // no GP or record: a free pack instead
@@ -5363,9 +5613,10 @@ html, body { touch-action: manipulation; }
     const before = profile.gp;
     const pay = !fresh || conceded ? 0 : won ? PAY.win : PAY.loss;
     if (fresh) { profile.gp += pay; if (won) profile.wins += 1; else if (!draw) profile.losses += 1; profile.paid = ui.config.seed; saveProfile(); bankClaim(ui.config.seed, won ? 'win' : draw ? 'draw' : 'loss', pay); }
+    const skills = fresh ? skillsCommit(SK.tally(g.events, ui.you)) : null;      // the duel's XP, conceded or not, once
     const p = g.players[ui.you], b = g.players[1 - ui.you];
     const reason = conceded ? 'concede' : g.end_reason;
-    ui.result = { won, draw, conceded, reason, turn: g.turn + 1, youLp: p.lp, botLp: b.lp, pay, before, after: profile.gp, shown: before, ticked: false,
+    ui.result = { won, draw, conceded, reason, turn: g.turn + 1, youLp: p.lp, botLp: b.lp, pay, before, after: profile.gp, shown: before, ticked: false, skills,
       cape: reason === 'cape' ? (won ? p : b).cape_name : null, config: ui.config, g: conceded ? null : g };
     store.del(STORE);
     ui.screen = 'result';
@@ -5461,7 +5712,7 @@ html, body { touch-action: manipulation; }
         <div style="display:flex;align-items:center;gap:12px;margin-top:6px">${line}</div>
         ${o ? `<span class="lbl" style="font-size:13px">against ${esc(T.name)} · online</span>` : sty ? `<span class="lbl" style="font-size:13px">against ${esc(sty.name)} · Chapter ${STY.chapter(sty.ch).n}</span>` : r.config ? `<span class="lbl" style="font-size:13px">against ${esc(levelName(r.config.level))} · ${LEVEL_WORD[levelOf(r.config.level)]}</span>` : ''}</div>
       ${deck('Your deck', r.youLp, true, !won)}${deck(o || sty ? `${esc(T.poss)} deck` : 'Bot deck', r.botLp, false, won)}
-      ${coins}${pile}${counter}
+      ${coins}${pile}${counter}${resultSkillsHTML(r)}
       <div style="position:absolute;left:0;right:0;top:930px;display:flex;justify-content:center;gap:20px">${buttons}
         ${sty ? '' : '<button type="button" class="btn-d" data-do="menu" style="width:220px;height:80px;font-size:20px">Main menu</button>'}</div>`)}
       ${r.g ? '<button type="button" class="btn-d" data-do="seeboard" style="position:absolute;right:48px;bottom:40px;height:44px;padding:0 16px;font-size:14px">View the final board</button>' : ''}`;
@@ -5974,6 +6225,8 @@ html, body { touch-action: manipulation; }
       <div style="position:absolute;left:860px;top:170px;width:1000px;display:flex;flex-direction:column;gap:30px">
         <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Booster pack</span><span class="ttl" style="font-size:56px">Set 1</span></div>
         ${inside}${buy}
+        ${skillPacksOwed().length ? `<div style="display:flex;align-items:center;gap:20px"><button type="button" class="btn-g" data-do="skillpack" style="height:64px;padding:0 26px;font-size:22px;gap:12px" ${ui.packBusy ? 'disabled' : ''}>${ICN.skills}Open a free pack</button>
+          <span style="font-size:17px;font-weight:800;color:var(--muted)">${skillPacksOwed().length} from your skill levels</span></div>` : ''}
         ${profile.lastPack ? '<button type="button" class="btn-d" data-do="lastpack" style="align-self:flex-start;height:44px;padding:0 16px;font-size:14px">See your last pack</button>' : ''}</div>`)}${topBar('Packs', `${profile.packs || 0} opened`, 'menu')}`;
   }
 
@@ -6349,7 +6602,7 @@ html, body { touch-action: manipulation; }
     const keepLog = $('#logl') ? $('#logl').scrollTop : null;
     $('#stage').classList.toggle('calm', calm());
     const ae = document.activeElement, fid = ae && ae.id && ae.tagName === 'INPUT' ? ae.id : null, caret = fid ? ae.selectionStart : 0;
-    const SCREENS = { story: storyHTML, scene: sceneHTML, map: mapHTML, menu: menuHTML, online: onlineHTML, account: accountHTML, pick: pickHTML, decks: decksHTML, editor: editorHTML, wizard: wizHTML, packs: packsHTML, open: () => openHTML() + packCoach('open'), summary: () => summaryHTML() + packCoach('summary') };
+    const SCREENS = { skills: skillsHTML, story: storyHTML, scene: sceneHTML, map: mapHTML, menu: menuHTML, online: onlineHTML, account: accountHTML, pick: pickHTML, decks: decksHTML, editor: editorHTML, wizard: wizHTML, packs: packsHTML, open: () => openHTML() + packCoach('open'), summary: () => summaryHTML() + packCoach('summary') };
     const key = SCREENS[ui.screen] && (ui.screen !== 'editor' || ui.ed) && (ui.screen !== 'wizard' || ui.wiz) && (ui.screen !== 'open' || ui.pack) ? ui.screen : ui.screen === 'result' && ui.result ? 'result' : ui.g ? 'duel' : 'menu';
     const from = shownScreen;
     // Story Mode's screens (and going into and out of its duels) dip through black, slowly, instead of sweeping
@@ -6660,6 +6913,14 @@ html, body { touch-action: manipulation; }
       }
       // --- packs ---
       case 'packs': ui.screen = 'packs'; ui.pack = null; break;
+      case 'skills': ui.screen = 'skills'; break;
+      case 'skillpack': {                       // a skill level's free pack (SKILLS_BRIEF.md)
+        const key = skillPacksOwed()[0];
+        if (!key) break;
+        const done = (cards) => { if (!cards) { render(); return; } const d = skillsData(); if (!d.opened.includes(key)) d.opened.push(key); profile.lastPack = cards; saveProfile(); startPack(cards); };
+        if (banked()) { if (ui.packBusy) return; bankPack(false, key).then(done); return; }
+        const cards = grantPack(0); if (cards) { done(cards); return; } break;
+      }
       case 'buypack': {
         if (banked()) {
           if (ui.packBusy || profile.gp < PACK_COST) return;
@@ -7069,6 +7330,8 @@ html, body { touch-action: manipulation; }
     // for tests that arrange the table by hand (a card put into a hand, a deck cut short): take the picture the
     // next move's animation starts from again, so it plays from the table as arranged
     resnap() { if (ui.g) { anim.shown = snap(ui.g); render(); } },
+    // Skills (SKILLS_BRIEF.md): the profile's skills, this duel's XP so far, the level-up queue, the commit
+    skills: { SK, data: () => skillsData(), live: () => ({ ...ui.xpLive }), base: () => ({ ...ui.xpBase }), get queue() { return lvq; }, commit: (xp) => skillsCommit(xp), totalLevel: () => totalLevel(), owed: () => skillPacksOwed() },
     // Story Mode: the runner, and (for tests) ending the duel on the table at once, won or lost
     story: { STY, data: () => storyData(), hit: () => storyDuelLines(ui.g, [{ type: 'hit', by: ui.you, amount: 3 }], false),
       give(key) { const card = RSTCGPacks.STORY_REWARDS[key], st = storyData(); if (!card || st.claimed[key]) return false; st.claimed[key] = card; storyGrant(card, key); saveProfile(); return true; }, endDuel(won) { const g = ui.g; if (!g || g.winner !== null) return; stopDuel(); g.winner = won ? ui.you : 1 - ui.you; g.end_reason = 'damage'; finishDuel(g); } },

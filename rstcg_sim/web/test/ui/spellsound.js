@@ -61,7 +61,8 @@ const ok = (c, m) => { checks += 1; if (!c) { failures += 1; console.log('FAIL '
     window.RSAudio.sfx = (n, o) => { window.__sfx.push(n); return was(n, o); };
   });
   // (the log of clips keeps only the last 40, so each is numbered: `n` is how many had been started by then)
-  const heard = (page) => page.evaluate(() => { const log = window.RSAudio.clipLog; return { clips: log.map((c) => c.name), n: log.length ? log[log.length - 1].n : 0, log, sfx: window.__sfx.slice() }; });
+  // (a skill's level-up jingle, 2026-11-29, is logged with the clips too; it isn't a card's sound, so it's left out here)
+  const heard = (page) => page.evaluate(() => { const all = window.RSAudio.clipLog, log = all.filter((c) => !c.name.startsWith('jingle:')); return { clips: log.map((c) => c.name), n: all.length ? all[all.length - 1].n : 0, log, sfx: window.__sfx.slice() }; });
   // wait until it is yours to choose; a discard down to the hand limit or a reaction on the way is answered plainly
   const myTurn = async (page) => {
     for (let k = 0; k < 40; k++) {
@@ -286,7 +287,7 @@ const ok = (c, m) => { checks += 1; if (!c) { failures += 1; console.log('FAIL '
     await startDuel(real);
     // play runes, cast what can be cast, otherwise draw; stop after the first cast
     // (counts spells cast, not every recording: the runes played on the way have sounds of their own)
-    const spellsCast = (pg) => pg.evaluate(() => { const C = window.__arena.CARDS; return window.RSAudio.clipLog.filter((c) => C[c.name].kind === 'spell').length; });
+    const spellsCast = (pg) => pg.evaluate(() => { const C = window.__arena.CARDS; return window.RSAudio.clipLog.filter((c) => C[c.name] && C[c.name].kind === 'spell').length; });
     const playOn = async (pg, casts) => {
       for (let k = 0; k < 80; k++) {
         const n = await spellsCast(pg);
