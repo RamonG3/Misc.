@@ -1299,13 +1299,6 @@
    "kind": "shield",
    "soak": 8
   },
-  "Large Pouch": {
-   "name": "Large Pouch",
-   "kind": "largepouch",
-   "free": true,
-   "reward_val": 2,
-   "skill": "Runecrafting 50"
-  },
   "Lava Flurry": {
    "name": "Lava Flurry",
    "kind": "spell",
@@ -1436,6 +1429,13 @@
     "magic"
    ],
    "free_swing_after_spell": true
+  },
+  "Massive Pouch": {
+   "name": "Massive Pouch",
+   "kind": "largepouch",
+   "free": true,
+   "reward_val": 2,
+   "skill": "Runecrafting 50"
   },
   "Master Deathdealer Robe": {
    "name": "Master Deathdealer Robe",

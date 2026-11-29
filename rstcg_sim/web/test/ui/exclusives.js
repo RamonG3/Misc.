@@ -1,7 +1,7 @@
 // The skill level exclusives in the page (EXCLUSIVES_BRIEF.md, 2026-11-29): the level 50 and 80 cards given
 // (to a player already past those levels, once, when the page starts; to one reaching them, with the duel's rewards),
 // in the collection, never in a pack; their faces; and each new kind of card played in a duel through the hand's
-// menu: the Hatchets and the Large Pouch (a choice of cards from the deck), Ava's Attractor, Life Transfer, Bind
+// menu: the Hatchets and the Massive Pouch (a choice of cards from the deck), Ava's Attractor, Life Transfer, Bind
 // (the bot loses its weapon attacks), Weaken, Steel Skin, Cake, Wild Pie, the Wicked Hood, the Blast Furnace's free bar.
 // node web/test/ui/exclusives.js      ends "all passed" (about a minute)
 const path = require('path');
@@ -158,9 +158,9 @@ const CARDS = Object.values(SK.CARD_REWARDS).flatMap((r) => [r[50], r[80]]);
   ok(o.length >= 3 && o.every((t) => /free/.test(t)), `the Rune Hatchet offers each choice of logs, free: ${o.join(' | ')}`);
   let s = await me();
   ok(s.mats['Willow Logs'] >= 2 && s.mats['Yew Logs'] >= 1, `the logs went into play: ${JSON.stringify(s.mats)}`);
-  await play('Large Pouch', { deck: ['Air Rune', 'Fire Rune', 'Fire Rune'] }, /Air Rune and Fire Rune/);
+  await play('Massive Pouch', { deck: ['Air Rune', 'Fire Rune', 'Fire Rune'] }, /Air Rune and Fire Rune/);
   s = await me();
-  ok(s.mats['Air Rune'] >= 1 && s.mats['Fire Rune'] >= 1, 'the Large Pouch put an Air and a Fire Rune into play');
+  ok(s.mats['Air Rune'] >= 1 && s.mats['Fire Rune'] >= 1, 'the Massive Pouch put an Air and a Fire Rune into play');
   await play('Wicked Hood', {}, null);
   s = await me();
   ok(s.mats['Wicked Hood'] === 1, 'the Wicked Hood stays in play as a material');

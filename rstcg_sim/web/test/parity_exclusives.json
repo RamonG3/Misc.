@@ -12,7 +12,7 @@
   ["Cake", "Ranged", "Lobster", 2], ["Wild Pie", "Ranged", "Lobster", 2],
   ["Mithril Hatchet", "Ranged", "Longrange", 2], ["Rune Hatchet", "Ranged", "Longrange", 2],
   ["Blast Furnace", "Melee", "Wilderness", 1], ["Masterwork Armour", "Rune Melee", "Bronze Platebody", 2],
-  ["Large Pouch", "Air Mage", "Rune Pouch", 2], ["Wicked Hood", "Air Mage", "Air Rune", 2],
+  ["Massive Pouch", "Air Mage", "Rune Pouch", 2], ["Wicked Hood", "Air Mage", "Air Rune", 2],
   ["Life Transfer", "Melee", "Slash", 2], ["Darkness", "Melee", "Ricochet", 2]
  ]
 }

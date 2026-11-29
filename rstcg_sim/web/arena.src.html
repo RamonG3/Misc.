@@ -3033,7 +3033,7 @@ html, body { touch-action: manipulation; }
     if (c.kind === 'material') return 'Stays in play';
     return '';
   }
-  // "Willow Logs|Willow Logs|Yew Logs" (a Hatchet's or the Large Pouch's choice) -> "2 Willow Logs and a Yew Logs"
+  // "Willow Logs|Willow Logs|Yew Logs" (a Hatchet's or the Massive Pouch's choice) -> "2 Willow Logs and a Yew Logs"
   function gatherWords(t) {
     const n = {};
     for (const x of String(t || '').split('|').filter(Boolean)) n[x] = (n[x] || 0) + 1;

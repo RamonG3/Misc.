@@ -57,7 +57,7 @@
   const BOUND_KINDS = new Set(['ability', 'rapid', 'longrange']);     // cards that attack with your weapon
   // A rune in a card's requirement (the Wicked Hood can stand in for one).
   const isRune = (m) => m === 'Elemental Rune' || (!!CARDS[m] && CARDS[m].mat === 'rune');
-  // The Hatchets and the Large Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
+  // The Hatchets and the Massive Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
   // every different choice of up to reward_val of them.
   function gatherChoices(p, c) {
     const want = c.kind === 'hatchet' ? (n) => CARDS[n].kind === 'material' && CARDS[n].mat === 'log' : (n) => ELEMENTAL.includes(n);
@@ -617,7 +617,7 @@
           }
         case 'pouch':
           return uniq(p.deck).filter((t) => CARDS[t].mat === 'rune').map((t) => ['play', n, t]);
-        case 'hatchet': case 'largepouch':     // the Hatchets, the Large Pouch: cards from your deck into play
+        case 'hatchet': case 'largepouch':     // the Hatchets, the Massive Pouch: cards from your deck into play
           return gatherChoices(p, c).map((t) => ['play', n, t]);
         case 'attractor':                      // Ava's Attractor: your arrows (or the bow's own shots)
           return w && w.kind === 'bow' && p.ammo ? play : [];

@@ -178,7 +178,7 @@ python simulate.py 300                    # Python simulator, starter decks
 ## Skill level exclusives (2026-11-29)
 
 - Twenty cards, two per skill, given at levels 50 and 80 (`cards.py` `skill="Attack 50"`, `skills.js` `CARD_REWARDS`, `EXCLUSIVES_BRIEF.md`). Like story rewards: never in packs, legal everywhere, given through the bank (`skill { keys: ['Attack:50'] }`). A skill card is never a basic material (`isBasic`), so the Wicked Hood is owned like any card.
-- New kinds: `attractor`, `hatchet`, `largepouch`, `lifetransfer`. A Hatchet's or the Large Pouch's target is the choice itself, card names joined by `|`, sorted (`gather_choices` / `gatherChoices`); split it, never show it raw (`gatherWords()` in the page).
+- New kinds: `attractor`, `hatchet`, `largepouch`, `lifetransfer`. A Hatchet's or the Massive Pouch's target is the choice itself, card names joined by `|`, sorted (`gather_choices` / `gatherChoices`); split it, never show it raw (`gatherWords()` in the page).
 - `web/test/exclusive_rules.js --compare` checks each of their rules in both engines; run it after touching any of them. `web/test/parity_exclusives.js N --compare` puts each in a host deck against the field in both engines; `web/test/ui/exclusives.js` plays each kind through the page.
 - A reward added after a player passed its level is given once on start (`skillsCatchUp`, `SK.owedKeys`): do the same for the 99 icons when they come.
 

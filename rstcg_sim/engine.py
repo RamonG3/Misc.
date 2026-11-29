@@ -79,7 +79,7 @@ def is_rune(m):
 
 
 def gather_choices(p, c):
-    """The Hatchets and the Large Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
+    """The Hatchets and the Massive Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
     every different choice of up to reward_val of them."""
     want = (lambda n: CARDS[n].kind == "material" and CARDS[n].mat == "log") if c.kind == "hatchet" else (lambda n: n in ELEMENTAL)
     have = Counter(n for n in p.deck if want(n))
@@ -712,7 +712,7 @@ class Game:
             return acts
         if k == "pouch":
             return [("play", n, t) for t in set(p.deck) if CARDS[t].mat == "rune"]
-        if k in ("hatchet", "largepouch"):     # the Hatchets, the Large Pouch: cards from your deck into play
+        if k in ("hatchet", "largepouch"):     # the Hatchets, the Massive Pouch: cards from your deck into play
             return [("play", n, t) for t in gather_choices(p, c)]
         if k == "attractor":                   # Ava's Attractor: your arrows (or the bow's own shots)
             w = p.weapon_card()

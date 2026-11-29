@@ -110,7 +110,7 @@
     [2, 'Woodcutting', 'play', ['Mithril Hatchet']],
     [3, 'Woodcutting', 'play', ['Rune Hatchet']],
     [3, 'Defence+Smithing', 'play', ['Masterwork Armour']],
-    [2, 'Runecrafting', 'play', ['Large Pouch']],
+    [2, 'Runecrafting', 'play', ['Massive Pouch']],
     [3, 'Runecrafting', 'play', ['Wicked Hood']],
     [2, 'Necromancy', 'play', ['Life Transfer']],
     [3, 'Necromancy', 'play', ['Darkness']],
@@ -155,7 +155,7 @@
     Attack: { 50: 'Mithril Battleaxe', 80: 'Rune Battleaxe' }, Defence: { 50: 'Mithril Towershield', 80: 'Rune Towershield' },
     Ranged: { 50: "Ava's Attractor", 80: 'Rune Crossbow' }, Prayer: { 50: 'Steel Skin', 80: 'Protect Item' },
     Magic: { 50: 'Weaken', 80: 'Bind' }, Necromancy: { 50: 'Life Transfer', 80: 'Darkness' },
-    Runecrafting: { 50: 'Large Pouch', 80: 'Wicked Hood' }, Smithing: { 50: 'Blast Furnace', 80: 'Masterwork Armour' },
+    Runecrafting: { 50: 'Massive Pouch', 80: 'Wicked Hood' }, Smithing: { 50: 'Blast Furnace', 80: 'Masterwork Armour' },
     Woodcutting: { 50: 'Mithril Hatchet', 80: 'Rune Hatchet' }, Cooking: { 50: 'Cake', 80: 'Wild Pie' },
   };
   // the bank's keys: one per GP reward, one per pack, one per card (the icons aren't given yet: "coming soon")

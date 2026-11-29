@@ -177,16 +177,16 @@ def run():
         g.play_turn()
         out.append([g.players[0].pie_turns, g.attack_bonus(0, "ranged", "bow")])
     R["pie_expires"] = out
-    # Hatchets and the Large Pouch: every choice of logs (runes) from the deck
+    # Hatchets and the Massive Pouch: every choice of logs (runes) from the deck
     g, p, o = fresh()
     p.deck = ["Willow Logs", "Normal Logs", "Willow Logs", "Bronze Bar", "Yew Logs", "Air Rune", "Fire Rune", "Fire Rune", "Death Rune"]
-    R["hatchet_m"], R["hatchet_r"], R["pouch_l"] = acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Rune Hatchet"), acts(g, 0, "Large Pouch")
+    R["hatchet_m"], R["hatchet_r"], R["pouch_l"] = acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Rune Hatchet"), acts(g, 0, "Massive Pouch")
     g._apply_card(0, "Rune Hatchet", "Normal Logs|Willow Logs|Willow Logs")
-    g._apply_card(0, "Large Pouch", "Air Rune|Fire Rune")
+    g._apply_card(0, "Massive Pouch", "Air Rune|Fire Rune")
     R["gathered"] = snap(g)
-    R["gather_short"] = [acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Large Pouch")]
+    R["gather_short"] = [acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Massive Pouch")]
     p.deck = ["Bronze Bar"]
-    R["gather_none"] = [acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Large Pouch")]
+    R["gather_none"] = [acts(g, 0, "Mithril Hatchet"), acts(g, 0, "Massive Pouch")]
     # Blast Furnace: the first bar each turn is free, outside the cap; other materials and the second bar are not
     g, p, o = fresh("Blast Furnace")
     bar, log = ("play", "Mithril Bar", None), ("play", "Normal Logs", None)

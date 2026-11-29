@@ -440,7 +440,7 @@ _ALL = [
     Card("Blast Furnace", "location", skill="Smithing 50"),       # each player's first bar each turn is free (outside the cap)
     Card("Masterwork Armour", "armor", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), bonus=3,
          armor=(("melee", -2), ("ranged", -4), ("magic", -2), ("necrotic", -1)), skill="Smithing 80"),
-    Card("Large Pouch", "largepouch", free=True, reward_val=2, skill="Runecrafting 50"),   # free: 2 Air/Water/Earth/Fire Runes from your deck
+    Card("Massive Pouch", "largepouch", free=True, reward_val=2, skill="Runecrafting 50"),   # free: 2 Air/Water/Earth/Fire Runes from your deck
     Card("Wicked Hood", "material", mat="hood", skill="Runecrafting 80"),   # counts as one rune of any kind
     Card("Life Transfer", "lifetransfer", "necrotic", free=True, reward_val=2, skill="Necromancy 50"),   # free: discard 2 from your deck: weapon +2 durability (or 2 shots), +2 next hit
     Card("Darkness", "prayer", "necrotic", prayer="any", skill="Necromancy 80"),   # a reaction: block one attack of any style

@@ -163,16 +163,16 @@ async function run() {
     for (let k = 0; k < 2; k++) { g.active = 0; await g.play_turn(); out.push([g.players[0].pie_turns, g.attack_bonus(0, 'ranged', 'bow')]); }
     R_.pie_expires = out;
   }
-  // Hatchets and the Large Pouch: every choice of logs (runes) from the deck
+  // Hatchets and the Massive Pouch: every choice of logs (runes) from the deck
   [g, p, o] = fresh();
   p.deck = ['Willow Logs', 'Normal Logs', 'Willow Logs', 'Bronze Bar', 'Yew Logs', 'Air Rune', 'Fire Rune', 'Fire Rune', 'Death Rune'];
-  R_.hatchet_m = acts(g, 0, 'Mithril Hatchet'); R_.hatchet_r = acts(g, 0, 'Rune Hatchet'); R_.pouch_l = acts(g, 0, 'Large Pouch');
+  R_.hatchet_m = acts(g, 0, 'Mithril Hatchet'); R_.hatchet_r = acts(g, 0, 'Rune Hatchet'); R_.pouch_l = acts(g, 0, 'Massive Pouch');
   await g.apply_card(0, 'Rune Hatchet', 'Normal Logs|Willow Logs|Willow Logs');
-  await g.apply_card(0, 'Large Pouch', 'Air Rune|Fire Rune');
+  await g.apply_card(0, 'Massive Pouch', 'Air Rune|Fire Rune');
   R_.gathered = snap(g);
-  R_.gather_short = [acts(g, 0, 'Mithril Hatchet'), acts(g, 0, 'Large Pouch')];
+  R_.gather_short = [acts(g, 0, 'Mithril Hatchet'), acts(g, 0, 'Massive Pouch')];
   p.deck = ['Bronze Bar'];
-  R_.gather_none = [acts(g, 0, 'Mithril Hatchet'), acts(g, 0, 'Large Pouch')];
+  R_.gather_none = [acts(g, 0, 'Mithril Hatchet'), acts(g, 0, 'Massive Pouch')];
   // Blast Furnace: the first bar each turn is free, outside the cap; other materials and the second bar are not
   [g, p, o] = fresh('Blast Furnace');
   const bar = ['play', 'Mithril Bar', null], log = ['play', 'Normal Logs', null];
