@@ -17,13 +17,17 @@
  *   SK.progress(xp)            { level, into, need, frac }: how far into the level (need: XP from this level to the next)
  *   SK.REWARDS[L]              the reward for reaching level L (10, 20, ... 90, 99): { gp } | { packs } | { card } | { icon }
  *   SK.rewardsBetween(a, b)    the reward levels passed going from a XP to b XP: [L, ...]
- *   SK.rewardKeys(skill, L)    the bank's keys for one reward: 'Attack:10' (GP), 'Attack:60:1' and 'Attack:60:2' (packs)
- *   SK.gpOf(key), SK.isPack(key)   what a key is worth
- *   SK.allowed(xp)             { gp, packs }: what the rewards of these XP totals give in all (for packs.js plausible())
+ *   SK.rewardKeys(skill, L)    the bank's keys for one reward: 'Attack:10' (GP), 'Attack:60:1' and 'Attack:60:2' (packs),
+ *                              'Attack:50' (the level's exclusive card)
+ *   SK.gpOf(key), SK.isPack(key), SK.cardOf(key)   what a key is worth
+ *   SK.CARD_REWARDS[skill]     { 50: card, 80: card }: each skill's exclusive cards (EXCLUSIVES_BRIEF.md, 2026-11-29)
+ *   SK.allowed(xp)             { gp, packs, cards }: what the rewards of these XP totals give in all (for packs.js plausible())
+ *   SK.owedKeys(xp, got)       the reward keys these XP totals have earned that `got` lacks (a reward added later)
  *
  * Where XP comes from (Ramon): cards played give their skill's XP; weapons give it per attack (a swing, a shot, a
  * throw, a staff's cast), landed or not; a shield block gives the defender Defence XP (BLOCK per point blocked);
  * hybrid cards give both skills; NPCs, quests, Locations and the like give none. XP = tier x the skill's STEP.
+ * A reaction (a Protect prayer, a reversal, Protect Item, Darkness) gives its XP when it's played, from the 'react' event.
  */
 (function (root) {
   'use strict';
@@ -90,6 +94,26 @@
     [2, 'Woodcutting', 'play', ['Willow Logs', 'Tinderbox']],
     [3, 'Woodcutting', 'play', ['Yew Logs']],
     [4, 'Woodcutting', 'play', ['Enchanted Logs']],
+    // the skill level exclusives (2026-11-29): level 50 cards at tier 2, level 80 at tier 3
+    [2, 'Attack', 'swing', ['Mithril Battleaxe']],
+    [3, 'Attack', 'swing', ['Rune Battleaxe']],
+    [2, 'Defence', 'shield', ['Mithril Towershield']],
+    [3, 'Defence', 'shield', ['Rune Towershield']],
+    [2, 'Ranged', 'play', ["Ava's Attractor"]],
+    [3, 'Ranged', 'swing', ['Rune Crossbow']],
+    [2, 'Magic', 'play', ['Weaken']],
+    [3, 'Magic', 'play', ['Bind']],
+    [2, 'Prayer', 'play', ['Steel Skin']],
+    [3, 'Prayer', 'play', ['Protect Item']],
+    [2, 'Cooking', 'play', ['Cake']],
+    [3, 'Cooking', 'play', ['Wild Pie']],
+    [2, 'Woodcutting', 'play', ['Mithril Hatchet']],
+    [3, 'Woodcutting', 'play', ['Rune Hatchet']],
+    [3, 'Defence+Smithing', 'play', ['Masterwork Armour']],
+    [2, 'Runecrafting', 'play', ['Large Pouch']],
+    [3, 'Runecrafting', 'play', ['Wicked Hood']],
+    [2, 'Necromancy', 'play', ['Life Transfer']],
+    [3, 'Necromancy', 'play', ['Darkness']],
   ];
   const XP_TABLE = {};
   for (const [tier, sk, how, names] of ROWS) for (const n of names) XP_TABLE[n] = { tier, skills: sk.split('+'), how };
@@ -125,11 +149,20 @@
     const la = levelOf(a), lb = levelOf(b);
     return REWARD_LEVELS.filter((L) => L > la && L <= lb);
   }
-  // the bank's keys: one per GP reward, one per pack (the cards and icons aren't given yet: "coming soon")
+  // levels 50 and 80: each skill's exclusive cards (EXCLUSIVES_BRIEF.md; cards.py gives each card its skill too).
+  // The Blast Furnace is a Location, so it gives no XP, but it's still Smithing's level 50 card.
+  const CARD_REWARDS = {
+    Attack: { 50: 'Mithril Battleaxe', 80: 'Rune Battleaxe' }, Defence: { 50: 'Mithril Towershield', 80: 'Rune Towershield' },
+    Ranged: { 50: "Ava's Attractor", 80: 'Rune Crossbow' }, Prayer: { 50: 'Steel Skin', 80: 'Protect Item' },
+    Magic: { 50: 'Weaken', 80: 'Bind' }, Necromancy: { 50: 'Life Transfer', 80: 'Darkness' },
+    Runecrafting: { 50: 'Large Pouch', 80: 'Wicked Hood' }, Smithing: { 50: 'Blast Furnace', 80: 'Masterwork Armour' },
+    Woodcutting: { 50: 'Mithril Hatchet', 80: 'Rune Hatchet' }, Cooking: { 50: 'Cake', 80: 'Wild Pie' },
+  };
+  // the bank's keys: one per GP reward, one per pack, one per card (the icons aren't given yet: "coming soon")
   function rewardKeys(skill, L) {
     const r = REWARDS[L];
     if (!r) return [];
-    if (r.gp) return [`${skill}:${L}`];
+    if (r.gp || r.card) return [`${skill}:${L}`];
     if (r.packs) return Array.from({ length: r.packs }, (_, k) => `${skill}:${L}:${k + 1}`);
     return [];
   }
@@ -139,15 +172,31 @@
     if (!m || !SKILLS.includes(m[1]) || !REWARDS[+m[2]]) return null;
     const r = REWARDS[+m[2]];
     if (r.gp && m[3] === undefined) return { skill: m[1], level: +m[2], gp: r.gp };
+    if (r.card && m[3] === undefined) return { skill: m[1], level: +m[2], card: CARD_REWARDS[m[1]][+m[2]] };
     if (r.packs && m[3] !== undefined && +m[3] >= 1 && +m[3] <= r.packs) return { skill: m[1], level: +m[2], pack: +m[3] };
     return null;
   }
   const gpOf = (key) => { const p = parseKey(key); return p && p.gp ? p.gp : 0; };
   const isPack = (key) => { const p = parseKey(key); return !!(p && p.pack); };
+  const cardOf = (key) => { const p = parseKey(key); return p && p.card ? p.card : null; };
   function allowed(xp) {           // what reaching these levels gives in all
     let gp = 0, packs = 0;
-    for (const s of SKILLS) for (const L of rewardsBetween(0, xp && xp[s])) { const r = REWARDS[L]; gp += r.gp || 0; packs += r.packs || 0; }
-    return { gp, packs };
+    const cards = {};
+    for (const s of SKILLS) {
+      for (const L of rewardsBetween(0, xp && xp[s])) {
+        const r = REWARDS[L];
+        gp += r.gp || 0; packs += r.packs || 0;
+        if (r.card) cards[CARD_REWARDS[s][L]] = 1;
+      }
+    }
+    return { gp, packs, cards };
+  }
+  // the reward keys these XP totals have earned that `got` lacks: a reward added after a level was reached
+  // (the exclusive cards, 2026-11-29: a player past level 50 before then had been told "coming soon")
+  function owedKeys(xp, got) {
+    const have = new Set(got || []), out = [];
+    for (const s of SKILLS) for (const L of rewardsBetween(0, xp && xp[s])) for (const k of rewardKeys(s, L)) if (!have.has(k)) out.push(k);
+    return out;
   }
   // A duel can't honestly give more than this in all (about 460 is a busy one; a long duel a few times that).
   const DUEL_MAX = 4000;
@@ -172,6 +221,8 @@
     // a shield block: Defence XP for the defender, after the hit
     own('emit', (ev) => {
       emit(ev);
+      // a reaction is played from the hand without apply_card: its XP comes from its event
+      if (ev && ev.type === 'react' && ev.card && kindOf(ev.card) === 'play') give(ev.who, ev.card, 'play');
       if (ev && ev.type === 'hit' && ev.soaked > 0 && ev.src !== 'reversal') {
         const o = g.players[ev.target];
         const shield = ev.broke || (o && o.shield && o.shield.name) || null;
@@ -209,7 +260,7 @@
   }
 
   const api = { SKILLS, STEP, BLOCK, XP_TABLE, xpOf, XP_AT, MAX, levelOf, progress, REWARDS, REWARD_LEVELS, rewardsBetween,
-    rewardKeys, parseKey, gpOf, isPack, allowed, DUEL_MAX, tally, watch, after };
+    rewardKeys, parseKey, gpOf, isPack, cardOf, CARD_REWARDS, allowed, owedKeys, DUEL_MAX, tally, watch, after };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RSTCGSkills = api;
 })(typeof window !== 'undefined' ? window : globalThis);

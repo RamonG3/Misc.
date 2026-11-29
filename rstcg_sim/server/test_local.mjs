@@ -375,6 +375,13 @@ console.log(`rematches: offered, taken up, withdrawn, replaced, raced`);
     ok(J(again.body.cards) === J(r.body.cards) && again.body.bank.packs === packs0 + 1, 'the same skill pack asked for again: the same cards, no second pack');
     await expectError(fay, { op: 'pack', skill: 'Attack:10' }, 'bad', 'a GP reward is not a pack');
     await expectError(fay, { op: 'pack', skill: 'Attack:60:3' }, 'bad', 'level 60 gives two packs, not three');
+    // levels 50 and 80: the exclusive card, once ever (EXCLUSIVES_BRIEF.md)
+    r = await call(fay, { op: 'skill', keys: ['Attack:50', 'Cooking:80', 'Attack:50:1', 'Attack:51'] });
+    ok(r.status === 200 && J(r.body.done) === J(['Attack:50', 'Cooking:80']) && r.body.bank.coll['Mithril Battleaxe'] === 1
+      && r.body.bank.coll['Wild Pie'] === 1 && r.body.bank.gp === gp0 + 150, `skill cards: ${J(r.body.done)} ${J(r.body.bank.coll['Mithril Battleaxe'])}`);
+    r = await call(fay, { op: 'skill', keys: ['Attack:50'] });
+    ok(r.body.bank.coll['Mithril Battleaxe'] === 1, 'a skill card asked for again gives no second copy');
+    await expectError(fay, { op: 'pack', skill: 'Attack:50' }, 'bad', 'a card reward is not a pack');
   }
   {   // a device whose skills earned GP and packs before it went online: plausible() counts them
     const P2 = G.PK.make(G.S.CARDS, G.PD.set1, G.PD.decks, (await import(path.join(HERE, 'supabase/functions/duel/gen/skills.js'))).default);
@@ -383,6 +390,8 @@ console.log(`rematches: offered, taken up, withdrawn, replaced, raced`);
     ok(P2.plausible({ ...base, gp: 9000, skills: { xp: { Attack: 25000, Smithing: 25000 } } }).ok, '... unless skill levels paid it');
     ok(!P2.plausible({ ...base, gp: 9000, skills: { xp: { Attack: 30000, Smithing: 30000, Magic: 30000, Ranged: 30000, Cooking: 30000, Prayer: 30000, Defence: 30000, Runecrafting: 30000, Woodcutting: 30000 } } }).ok, 'but not XP no 60 duels could give');
     ok(P2.plausible({ ...base, gp: 600, packs: 3, skills: { xp: { Attack: 6100 } } }).ok, "a skill's free packs don't count as bought");
+    const held = P2.plausible({ ...base, coll: { ...base.coll, 'Mithril Battleaxe': 3, 'Rune Battleaxe': 1 }, skills: { xp: { Attack: 6100 } } });
+    ok(held.ok && held.coll['Mithril Battleaxe'] === 1 && !held.coll['Rune Battleaxe'], `a level 50 card is kept once, the level 80 one not yet: ${J([held.coll['Mithril Battleaxe'], held.coll['Rune Battleaxe']])}`);
   }
   r = await call(fay, { op: 'reset' });
   ok(r.body.bank.coll['Claws of Guthix'] === 1 && r.body.bank.gp === 0, `a reset keeps the story's cards: ${J(r.body.bank.coll['Claws of Guthix'])}`);

@@ -48,7 +48,7 @@ Read `HANDOFF.md` before starting. If the job is AI opponents, also read `BOTS_B
 ```
 python web/build_arena.py                 # build web/dist/arena.html (about 3 MB)
 python web/build_netlify.py               # then the installable app in web/dist/netlify/ (deploy that folder)
-node web/test/ui/run_all.js               # every regression test (33 of them, ~32 min); must end "all passed"
+node web/test/ui/run_all.js               # every regression test (37 of them, ~35 min); must end "all passed"
 node web/test/ui/tour.js 892 412          # screenshots of every screen at one window size (here a Pixel held sideways)
 node web/test/bot_speed.js 4              # Champion's thinking time in the page, with Chrome's CPU slowed 4x
 node web/test/arena_play.js 3             # just full duels by mouse; must report "no page errors"
@@ -74,6 +74,8 @@ python web/arena_music.py                 # pack art/music into web/arena_music.
 python web/arena_skills.py                # pack art/skills (skill icons, level-up jingles) into web/arena_skills.js (needs ffmpeg and PIL; run it on the PC), then build
 node web/test/skills_test.js              # skills: the curve, the table, XP counted beside real duels; "all passed"
 node web/test/ui/skills.js                # XP drops, level-ups and jingles, rewards, the Skills screen (~1.5 min); "all passed"
+node web/test/exclusive_rules.js --compare   # the skill exclusives' rules, both engines; "all passed"
+node web/test/ui/exclusives.js            # the exclusive cards given, their faces, each kind played in a duel (~1 min); "all passed"
 node server/fake_supabase.mjs 54321       # the stand-in for Supabase on its own (then window.RSTCG_ONLINE_SERVER = {url, key})
 python simulate.py 300                    # Python simulator, starter decks
 ```
@@ -172,6 +174,13 @@ python simulate.py 300                    # Python simulator, starter decks
 - A duel's XP is always worked out from its events (`SK.tally`), never kept as a running total, so a resumed duel can't count twice. Only your own XP is shown. The tutorial gives none.
 - Rewards go through the bank like story rewards (`skill` request, `pack { skill }`), each key once ever. `profile.skills` = `{ xp, got, opened }`; the cloud save adds XP up from both devices.
 - `python web/arena_skills.py` (on the PC) packs `art/skills/` into `web/arena_skills.js` (icons and jingles; git-ignored). Jingles are priority sounds: `AU.jingle()` plays them straight to the master with everything else ducked, never cut short. `SKILLS_BRIEF.md` (Project doc) has every decision.
+
+## Skill level exclusives (2026-11-29)
+
+- Twenty cards, two per skill, given at levels 50 and 80 (`cards.py` `skill="Attack 50"`, `skills.js` `CARD_REWARDS`, `EXCLUSIVES_BRIEF.md`). Like story rewards: never in packs, legal everywhere, given through the bank (`skill { keys: ['Attack:50'] }`). A skill card is never a basic material (`isBasic`), so the Wicked Hood is owned like any card.
+- New kinds: `attractor`, `hatchet`, `largepouch`, `lifetransfer`. A Hatchet's or the Large Pouch's target is the choice itself, card names joined by `|`, sorted (`gather_choices` / `gatherChoices`); split it, never show it raw (`gatherWords()` in the page).
+- `web/test/exclusive_rules.js --compare` checks each of their rules in both engines; run it after touching any of them. `web/test/parity_exclusives.js N --compare` puts each in a host deck against the field in both engines; `web/test/ui/exclusives.js` plays each kind through the page.
+- A reward added after a player passed its level is given once on start (`skillsCatchUp`, `SK.owedKeys`): do the same for the 99 icons when they come.
 
 ## Necromancy (2026-11-27)
 

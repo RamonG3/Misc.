@@ -11,6 +11,7 @@ const DATA = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cards.json')
 R.setData(DATA);
 const { HeuristicBot } = require('../bot.js');
 const L = require('../bot_levels.js');
+const J = JSON.stringify;
 const SK = require('../skills.js');
 
 const N = +(process.argv[2] || 4);
@@ -29,7 +30,7 @@ ok(SK.progress(40000).level === 99 && SK.progress(40000).frac === 1, 'progress a
 ok(JSON.stringify(SK.rewardsBetween(0, SK.XP_AT[45])) === '[10,20,30,40]', 'rewardsBetween 1 -> 45');
 ok(JSON.stringify(SK.rewardsBetween(SK.XP_AT[45], 30000)) === '[50,60,70,80,90,99]', 'rewardsBetween 45 -> 99');
 ok(JSON.stringify(SK.rewardKeys('Attack', 60)) === '["Attack:60:1","Attack:60:2"]' && JSON.stringify(SK.rewardKeys('Attack', 70)) === '["Attack:70"]', 'rewardKeys');
-ok(SK.rewardKeys('Attack', 50).length === 0 && SK.rewardKeys('Attack', 99).length === 0, 'cards and icons have no keys yet');
+ok(SK.rewardKeys('Attack', 99).length === 0, 'icons have no keys yet');
 ok(SK.gpOf('Cooking:90') === 2000 && SK.isPack('Cooking:40:1') && !SK.isPack('Cooking:40') && !SK.parseKey('Cooking:41') && !SK.parseKey('Fishing:10') && !SK.parseKey('Attack:60:3'), 'keys');
 { const a = SK.allowed(Object.fromEntries(SK.SKILLS.map((s) => [s, 30000]))); ok(a.gp === 33000 && a.packs === 30, `allowed at 99 everywhere: ${JSON.stringify(a)}`); }
 
@@ -41,6 +42,17 @@ for (const [n, c] of Object.entries(R.CARDS)) {
   ok(SK.XP_TABLE[n], `${n} (${c.kind}) gives XP`);
 }
 for (const n of Object.keys(SK.XP_TABLE)) ok(R.CARDS[n], `${n} is a card`);
+// the exclusive cards (EXCLUSIVES_BRIEF.md): each skill's levels 50 and 80, matching cards.py's `skill`
+for (const s of SK.SKILLS) for (const L of [50, 80]) {
+  const n = SK.CARD_REWARDS[s][L];
+  ok(R.CARDS[n] && R.CARDS[n].skill === `${s} ${L}`, `${s} ${L} gives ${n}, a card marked "${s} ${L}"`);
+  ok(SK.cardOf(`${s}:${L}`) === n && !SK.gpOf(`${s}:${L}`) && !SK.isPack(`${s}:${L}`), `${s}:${L} is a card key`);
+  ok(SK.rewardKeys(s, L).length === 1 && SK.rewardKeys(s, L)[0] === `${s}:${L}`, `${s} ${L}: one key`);
+}
+for (const n of Object.keys(R.CARDS)) if (R.CARDS[n].skill) ok(Object.values(SK.CARD_REWARDS).some((r) => r[50] === n || r[80] === n), `${n} is a level reward`);
+ok(J(SK.owedKeys({ Attack: SK.XP_AT[55] }, ['Attack:10', 'Attack:20', 'Attack:30', 'Attack:40:1'])) === J(['Attack:50']), 'a card owed from before the cards existed');
+ok(J(Object.keys(SK.allowed({ Cooking: SK.XP_AT[80] }).cards)) === J(['Cake', 'Wild Pie']), 'allowed() counts the cards');
+
 
 // ---------- duels ----------
 const SYNC = (() => { const m = { exports: {} }; new Function('module', 'window', L.unwait(fs.readFileSync(path.join(__dirname, '..', 'engine.js'), 'utf8')))(m, {}); m.exports.setData(DATA); return m.exports; })();

@@ -39,7 +39,8 @@
   const PLAYER_PUBLIC = ['name', 'discard', 'removed', 'materials', 'weapon', 'shield', 'armor', 'ammo', 'prayer',
     'longrange', 'ate_food', 'ate_karambwan', 'reacted_round', 'free_swing_ready', 'free_swing_used', 'buff',
     'buff_new', 'buff_left', 'quest', 'completed', 'qp', 'sanctuary', 'light', 'lost_actions', 'cape', 'cape_name',
-    'cape_prog', 'fresh', 'energy', 'free_steps', 'lumbridge_used', 'exchanged'];
+    'cape_prog', 'fresh', 'energy', 'free_steps', 'lumbridge_used', 'exchanged',
+    'bound', 'bound_now', 'furnace_used', 'cake_left', 'cake_heal', 'pie_turns', 'lt_bonus'];   // the skill exclusives (2026-11-29)
   const PLAYER_HIDDEN = ['rng', 'deck', 'hand', 'decklist'];       // sizes for everyone; your own hand and list for you
   const GAME_PUBLIC = ['location', 'location_owner', 'turn', 'active', 'winner', 'end_reason', 'stats', 'actions_left',
     'free_plays_used', 'cape_table', 'cape_claimed'];

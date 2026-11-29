@@ -65,6 +65,7 @@ class Card:
     unshatter: bool = False   # shields: Shatter doesn't break it (Anti-dragon Shield)
     story: str = ""           # Story Mode: "reward" (only the story gives it; legal everywhere) or "boss" (only a boss has it)
     summon_bonus: int = 0     # armour: added to each swing or throw your summon makes (Robes of the First Necromancer)
+    skill: str = ""           # a skill level's exclusive card (EXCLUSIVES_BRIEF.md): "Attack 50". Never in packs; legal everywhere
 
 
 def _mat(name, family):
@@ -104,7 +105,7 @@ _ALL = [
          hit=8, durability=3, wclass="sword"),
     Card("Mithril Scimitar", "weapon", "melee", req=(("Bronze Bar", 1), ("Mithril Bar", 2)),
          hit=9, durability=3, wclass="scimitar"),
-    Card("Slash", "ability", "melee", allowed=("sword", "scimitar"), damage=4),
+    Card("Slash", "ability", "melee", allowed=("sword", "scimitar", "battleaxe"), damage=4),   # 2026-11-29: battleaxes too
     Card("Stab", "ability", "melee", allowed=("dagger", "sword"), damage=2, ignores_armor=True),
     Card("Gunnar's Crusade", "destroy", "melee", destroys="rune", needs_melee_weapon=True, damage=6),   # Round 25: +6 damage, playable with nothing to destroy
 
@@ -232,7 +233,7 @@ _ALL = [
     Card("Rune Dagger", "weapon", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), hit=10, durability=4, wclass="dagger"),
     Card("Rune Scimitar", "weapon", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), hit=13, durability=3, wclass="scimitar"),
     Card("Rune Mace", "weapon", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), hit=20, durability=2, wclass="mace"),
-    Card("Crush", "ability", "melee", allowed=("mace",), damage=6, durability=2),   # uses 2 durability
+    Card("Crush", "ability", "melee", allowed=("mace", "battleaxe"), damage=6, durability=2),   # uses 2 durability; 2026-11-29: battleaxes too
     Card("Yew Shortbow", "bow", "ranged", req=(("Willow Logs", 1), ("Yew Logs", 2)), hit=8, arrow_tier=3),
     Card("Rune Arrows", "arrows", "ranged", arrow_tier=3, arrow_bonus=5),
     Card("Rune Darts", "thrown", "ranged", req=(("Mithril Bar", 1), ("Rune Bar", 2)), hit=8, durability=5, wclass="dart"),
@@ -415,6 +416,34 @@ _ALL = [
          armor=(("melee", -1), ("ranged", -1), ("magic", -1), ("necrotic", -2))),
     Card("Robes of the First Necromancer", "armor", "necrotic", req=(("Ectoplasm", 1),), legendary=True, summon_bonus=2,
          armor=(("melee", -2), ("ranged", -2), ("magic", -2), ("necrotic", -4))),
+
+    # ---------- Skill level exclusives (2026-11-29, EXCLUSIVES_BRIEF.md; exclusives.py, 3 rounds of simulation) ----------
+    # Level 50 and level 80 of each skill give one copy. Never in packs; legal everywhere, online too.
+    Card("Mithril Battleaxe", "weapon", "melee", req=(("Bronze Bar", 1), ("Mithril Bar", 2)), hit=11, durability=3,
+         wclass="battleaxe", two_handed=True, skill="Attack 50"),
+    Card("Rune Battleaxe", "weapon", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), hit=16, durability=3,
+         wclass="battleaxe", two_handed=True, skill="Attack 80"),
+    Card("Mithril Towershield", "shield", req=(("Mithril Bar", 2),), soak=11, skill="Defence 50"),
+    Card("Rune Towershield", "shield", req=(("Rune Bar", 1),), soak=14, skill="Defence 80"),
+    Card("Ava's Attractor", "attractor", "ranged", free=True, reward_val=3, skill="Ranged 50"),   # free: your arrows get 3 more shots
+    Card("Rune Crossbow", "bow", "ranged", req=(("Willow Logs", 1), ("Yew Logs", 2)), hit=9, arrow_tier=3, skill="Ranged 80"),
+    Card("Weaken", "spell", "magic", req=(("Chaos Rune", 1), ("Elemental Rune", 2)), damage=5, effect="weaken",
+         skill="Magic 50"),               # and the opponent loses an action on their next turn
+    Card("Bind", "spell", "magic", req=(("Chaos Rune", 1), ("Elemental Rune", 3)), damage=8, effect="bind",
+         skill="Magic 80"),               # and the opponent can't attack with a weapon on their next turn
+    Card("Steel Skin", "buff", duration=3, effect="steelskin", skill="Prayer 50"),     # damage you take -2, 3 of your turns
+    Card("Protect Item", "prayer", effect="protectitem", reward_val=3, skill="Prayer 80"),   # an attack that would empty your deck leaves 3
+    Card("Cake", "food", heal=2, effect="cake", reward_val=2, duration=2, skill="Cooking 50"),   # and 2 at the start of your next two turns
+    Card("Wild Pie", "food", heal=6, effect="wildpie", reward_val=2, skill="Cooking 80"),        # and your next Ranged attack +2
+    Card("Mithril Hatchet", "hatchet", free=True, reward_val=2, skill="Woodcutting 50"),   # free: 2 logs from your deck into play
+    Card("Rune Hatchet", "hatchet", free=True, reward_val=3, skill="Woodcutting 80"),
+    Card("Blast Furnace", "location", skill="Smithing 50"),       # each player's first bar each turn is free (outside the cap)
+    Card("Masterwork Armour", "armor", "melee", req=(("Mithril Bar", 1), ("Rune Bar", 2)), bonus=3,
+         armor=(("melee", -2), ("ranged", -4), ("magic", -2), ("necrotic", -1)), skill="Smithing 80"),
+    Card("Large Pouch", "largepouch", free=True, reward_val=2, skill="Runecrafting 50"),   # free: 2 Air/Water/Earth/Fire Runes from your deck
+    Card("Wicked Hood", "material", mat="hood", skill="Runecrafting 80"),   # counts as one rune of any kind
+    Card("Life Transfer", "lifetransfer", "necrotic", free=True, reward_val=2, skill="Necromancy 50"),   # free: discard 2 from your deck: weapon +2 durability (or 2 shots), +2 next hit
+    Card("Darkness", "prayer", "necrotic", prayer="any", skill="Necromancy 80"),   # a reaction: block one attack of any style
 ]
 
 CARDS = {c.name: c for c in _ALL}

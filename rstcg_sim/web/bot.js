@@ -191,6 +191,8 @@
       const k = c.kind;
       const need = this.need[i];
       const [threat, threat_style] = this.incoming(g, i);
+      const ex = this.exclusive_score(g, i, c, target);
+      if (ex !== null) return ex;
 
       if (k === 'material') {
         const parts = c.combo.length ? c.combo : [name];
@@ -364,6 +366,10 @@
       if (name === 'Lumbridge') return 2.0 + 0.08 * (o.lp - p.lp);
       if (name === 'Varrock') return 1.0 + (p.lp < o.lp ? 1.0 : 0.0);
       if (name === 'Grand Exchange') return 2.5;
+      if (name === 'Blast Furnace') {   // a free bar a turn, for whoever plays bars
+        const bars = (j) => Object.entries(g.players[j].decklist).reduce((t, [m, x]) => t + (CARDS[m].mat === 'bar' ? x : 0), 0);
+        return 0.12 * (bars(i) - bars(1 - i));
+      }
       if (name === 'City of Um') {      // Necrotic +2, summons +1 durability: for whoever has them
         const worth = (j) => {
           const q = g.players[j];
@@ -485,6 +491,54 @@
       if (to_lp >= o.lp) return 1000.0;
       if (w.legendary && o.shield && !o.shield.virtual) soaked += o.shield.soak;
       return to_lp + 0.45 * soaked - cost * amount;
+    }
+
+    // The skill level exclusives (2026-11-29; exclusives.py's bot, where their numbers were measured).
+    exclusive_score(g, i, c, target) {
+      const p = g.players[i];
+      const o = g.opp(i);
+      const k = c.kind;
+      const e = c.effect;
+      if (k === 'attractor') {
+        const w = p.weapon_card();
+        return c.reward_val * (w.hit + p.ammo.bonus) * FUTURE + 0.5;
+      }
+      if (k === 'hatchet' || k === 'largepouch') {
+        let v = 0.0;
+        const extra = {};
+        for (const m of target.split('|')) {
+          v += 1.2 + (p.count(m, true) + (extra[m] || 0) < (this.need[i][m] || 0) ? 2.5 : 0.0);
+          extra[m] = (extra[m] || 0) + 1;
+        }
+        return v - 0.4 * c.reward_val;            // they leave your deck: your life
+      }
+      if (k === 'lifetransfer') {
+        const w = p.weapon_card();
+        const hit = (w.hit + (w.kind === 'bow' ? p.ammo.bonus : 0)) * w.hits;
+        return 2 * hit * FUTURE + 2 * 0.8 - c.reward_val * (0.4 + (p.lp <= 12 ? 1.5 : 0.0));
+      }
+      if (e === 'weaken') return 3.0 + (c.damage ? this.hit_value(g, i, c.damage, 'magic') : 0.0);
+      if (e === 'bind') {
+        const dmg = c.damage ? this.hit_value(g, i, c.damage, 'magic') : 0.0;
+        const w = o.weapon_card();
+        if (!w) return 0.5 + dmg;
+        const loaded = (w.kind === 'bow' && o.ammo) || (w.kind !== 'bow' && o.weapon.dur);
+        return dmg + (loaded ? 0.8 * (w.hit + (w.kind === 'bow' && o.ammo ? o.ammo.bonus : 0)) * w.hits : 0.5);
+      }
+      if (e === 'steelskin') return g.noPrayers() ? -5.0 : !p.buff ? 4.5 : 1.0;
+      if (e === 'cake') {
+        const missing = g.rules.max_lp - p.lp;
+        const urgency = p.lp <= 15 ? 1.2 : p.lp <= 30 ? 0.8 : 0.3;
+        return Math.min(c.heal + c.reward_val * c.duration, missing, p.discard.length) * urgency * 0.85;
+      }
+      if (e === 'wildpie') {
+        const missing = g.rules.max_lp - p.lp;
+        const eff = Math.min(c.heal, missing, p.discard.length);
+        const urgency = p.lp <= 15 ? 1.2 : p.lp <= 30 ? 0.8 : 0.3;
+        const w = p.weapon_card();
+        return eff * urgency - (c.heal - eff) * 0.3 + (w && w.style === 'ranged' ? 1.5 : 0.0);
+      }
+      return null;
     }
 
     react(g, j, amount, style, src, opts) {

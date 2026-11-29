@@ -65,12 +65,43 @@ LIFE_POINTS = {"deck_life": False, "max_respawns": 1, "max_lp": 50, "start_lp": 
 FREE_SPECS = {"sanctuary", "light"}
 ELEMENTAL = ("Air Rune", "Water Rune", "Earth Rune", "Fire Rune")
 NO_BUFF_SRC = {"punch", "reversal", "quest"}
+LT_SRC = {"weapon", "bow", "thrown", "autocast", "ability", "spec"}   # a hit with your weapon (Life Transfer, Wild Pie)
 SUMMON_SRC = {"weapon", "thrown", "ability"}   # Necromancy: the sources a summon's swing or throw can have
 
 
 def summon_attack(p, src):
     """Is this attack a summon's swing or throw? (the Necromancy Cape's count, the First Necromancer's bonus)"""
     return src in SUMMON_SRC and p.weapon is not None and CARDS[p.weapon["name"]].wclass == "summon"
+
+def is_rune(m):
+    """A rune in a card's requirement (the Wicked Hood can stand in for one)."""
+    return m == "Elemental Rune" or (m in CARDS and CARDS[m].mat == "rune")
+
+
+def gather_choices(p, c):
+    """The Hatchets and the Large Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
+    every different choice of up to reward_val of them."""
+    want = (lambda n: CARDS[n].kind == "material" and CARDS[n].mat == "log") if c.kind == "hatchet" else (lambda n: n in ELEMENTAL)
+    have = Counter(n for n in p.deck if want(n))
+    k = min(c.reward_val, sum(have.values()))
+    if not k:
+        return []
+    names = sorted(have)
+    out = []
+
+    def walk(start, left, picked):
+        if not left:
+            out.append("|".join(picked))
+            return
+        for j in range(start, len(names)):
+            if picked.count(names[j]) < have[names[j]]:
+                walk(j, left - 1, picked + [names[j]])
+    walk(0, k, [])
+    return out
+
+
+BOUND_ACTS = {"swing", "free_swing", "spec"}
+BOUND_KINDS = {"ability", "rapid", "longrange"}      # cards that attack with your weapon
 
 DAMAGE_KINDS = {"spell", "weapon", "thrown", "bow", "arrows", "ability", "rapid", "longrange"}
 
@@ -117,6 +148,14 @@ class Player:
         self.free_steps = 0
         self.lumbridge_used = False   # Lumbridge: has this player's deck been saved once?
         self.exchanged = False        # Grand Exchange used this turn
+        # skill level exclusives (2026-11-29, EXCLUSIVES_BRIEF.md)
+        self.bound = False            # Bind: no weapon attacks on your next turn
+        self.bound_now = False        # ... this turn
+        self.furnace_used = False     # Blast Furnace: this turn's free bar is played
+        self.cake_left = 0            # Cake: your turns it still heals at the start of
+        self.cake_heal = 0
+        self.pie_turns = 0            # Wild Pie: your next Ranged attack +2, this turn or your next
+        self.lt_bonus = 0             # Life Transfer: your next hit +2
 
     # Life points. In the deck-as-life game they are the cards left in your deck: losing
     # life discards cards from the top, healing puts random cards from your discard pile
@@ -179,10 +218,23 @@ class Player:
         return {e for e, v in c.items() if v == top and v > 0}
 
     def meets(self, req, real=False):
-        return all(self.count(m, real) >= k for m, k in req)
+        hood = self.materials.get("Wicked Hood", 0)
+        if not hood:
+            return all(self.count(m, real) >= k for m, k in req)
+        short = 0                       # the Wicked Hood (Runecrafting 80): one rune of any kind, wherever it's short
+        for m, k in req:
+            d = k - self.count(m, real)
+            if d > 0:
+                if not is_rune(m):
+                    return False
+                short += d
+        return short <= hood
 
     def family_count(self, fam):
-        return sum(k for m, k in self.materials.items() if fam == "any" or CARDS[m].mat == fam)
+        n = sum(k for m, k in self.materials.items() if fam == "any" or CARDS[m].mat == fam)
+        if fam == "rune":
+            n += self.materials.get("Wicked Hood", 0)      # it counts as a rune
+        return n
 
     def weapon_card(self):
         return CARDS[self.weapon["name"]] if self.weapon else None
@@ -241,6 +293,10 @@ class Game:
             extra = CARDS[p.armor].bonus
         if p.armor and CARDS[p.armor].summon_bonus and summon_attack(p, src):   # Robes of the First Necromancer
             extra += CARDS[p.armor].summon_bonus
+        if src in LT_SRC:
+            extra += p.lt_bonus                          # Life Transfer: your next hit +2
+            if style == "ranged" and p.pie_turns > 0:    # Wild Pie: your next Ranged attack +2
+                extra += 2
         if p.buff and src not in NO_BUFF_SRC:
             c = CARDS[p.buff]
             if c.prayer == style or c.prayer == "any":     # "any": Round 22 experiment (Smite)
@@ -284,6 +340,8 @@ class Game:
             amount //= 2
         if o.sanctuary and style != "none":
             amount -= o.sanctuary
+        if o.buff and CARDS[o.buff].effect == "steelskin" and style != "none":   # Steel Skin: damage you take -2
+            amount -= 2
         if o.cape is not None and self.rules.get("cape_guard"):     # experiment: the cape protects its wearer
             amount -= self.rules["cape_guard"]
         amount = max(0, amount)
@@ -306,7 +364,7 @@ class Game:
         opts = []
         for name in set(d.hand):
             c = CARDS[name]
-            if (c.kind == "prayer" and (c.prayer == style or self.rules.get("protect_any")) and src != "punch"
+            if (c.kind == "prayer" and (c.prayer == style or c.prayer == "any" or self.rules.get("protect_any")) and src != "punch"
                     and not self.no_prayers()
                     and (not self.prayer_cost() or d.count("Bones") >= self.prayer_cost())):
                 opts.append(name)
@@ -357,6 +415,11 @@ class Game:
         bonus = 0 if no_bonus else self.attack_bonus(i, style, src)
         by_summon = summon_attack(self.players[i], src)
         amount += bonus
+        if not no_bonus and src in LT_SRC:                # the next hit's bonuses are used up, blocked or not
+            q = self.players[i]
+            q.lt_bonus = 0
+            if style == "ranged":
+                q.pie_turns = 0
         self.stats[i]["buff_bonus"] += bonus
         if amount > 0 and not unreactable and self.offer_reaction(i, amount, style, src):
             return 0
@@ -378,6 +441,10 @@ class Game:
             to_lp = o.lp - 1
             self.stats[1 - i]["lumbridge_saves"] += 1
             self.log.append(f"Lumbridge saves {o.name}'s last card")
+        if to_lp >= o.lp > 0:
+            keep = self.protect_item(i)
+            if keep:
+                to_lp = max(0, o.lp - keep)
         o.lp -= to_lp
         self.stats[i]["dmg_" + src] += to_lp
         if to_lp > 0:
@@ -408,6 +475,23 @@ class Game:
             o.discard.append(o.buff)
             o.buff = None
         return to_lp
+
+    def protect_item(self, i):
+        """Protect Item (Prayer 80): a reaction. When damage would empty your deck, you keep reward_val cards.
+        Played for you (nobody would rather lose), once a round like any reaction; not where prayers are banned."""
+        o = self.opp(i)
+        rnd = self.turn // 2
+        names = [n for n in o.hand if CARDS[n].effect == "protectitem"]
+        if not names or o.reacted_round == rnd or self.no_prayers():
+            return 0
+        c = CARDS[names[0]]
+        o.hand.remove(c.name)
+        o.discard.append(c.name)
+        o.reacted_round = rnd
+        self.stats[1 - i]["reactions_prayer"] += 1
+        o.cape_prog["reaction"] += 1
+        self.log.append(f"{o.name} reacts with {c.name}, keeping {min(o.lp, c.reward_val)} cards")
+        return c.reward_val
 
     @staticmethod
     def _lose_material(p, name):
@@ -569,6 +653,8 @@ class Game:
             acts.extend(("varrock", n) for n in set(p.hand))      # discard a card, heal 3
         if self.location == "Grand Exchange" and not p.exchanged and p.deck:
             acts.extend(("exchange", n) for n in set(p.hand))     # free: discard a card, draw one
+        if p.bound_now:          # Bind (Magic 80): no attacks with your weapon this turn
+            acts = [a for a in acts if a[0] not in BOUND_ACTS and not (a[0] == "play" and CARDS[a[1]].kind in BOUND_KINDS)]
         return acts
 
     def _card_actions(self, i, c, no_damage):
@@ -626,6 +712,15 @@ class Game:
             return acts
         if k == "pouch":
             return [("play", n, t) for t in set(p.deck) if CARDS[t].mat == "rune"]
+        if k in ("hatchet", "largepouch"):     # the Hatchets, the Large Pouch: cards from your deck into play
+            return [("play", n, t) for t in gather_choices(p, c)]
+        if k == "attractor":                   # Ava's Attractor: your arrows (or the bow's own shots)
+            w = p.weapon_card()
+            return play if w and w.kind == "bow" and p.ammo else []
+        if k == "lifetransfer":                # your weapon, or your bow's arrows; and a deck that outlasts the cost
+            w = p.weapon_card()
+            armed = w and ((w.kind == "bow" and p.ammo) or (w.kind != "bow" and p.weapon["dur"]))
+            return play if armed and p.lp > c.reward_val else []
         if k == "conduit":     # a summon from your discard pile, if you could play it from your hand
             return [("play", n, t) for t in set(p.discard)
                     if CARDS[t].wclass == "summon" and self._card_actions(i, CARDS[t], no_damage)]
@@ -924,6 +1019,10 @@ class Game:
                           ignore_shield=c.burns == "pierce")
             if c.wears:
                 self.wear_opponent(i, c.wears)
+            if c.effect == "weaken" and self.winner is None:      # Weaken (Magic 50): they lose an action next turn
+                o.lost_actions = max(o.lost_actions, 1)
+            if c.effect == "bind" and self.winner is None:        # Bind (Magic 80): no weapon attacks next turn
+                o.bound = True
             if c.heals and self.winner is None:
                 gain = min(c.heals, self.rules["max_lp"] - p.lp)
                 p.lp += gain
@@ -1040,6 +1139,24 @@ class Game:
             p.materials[target] += 1
             self.rng.shuffle(p.deck)
             p.discard.append(name)
+        elif k in ("hatchet", "largepouch"):     # cards from your deck into play
+            for t in target.split("|"):
+                p.deck.remove(t)
+                p.materials[t] += 1
+            self.rng.shuffle(p.deck)
+            p.discard.append(name)
+        elif k == "attractor":                   # Ava's Attractor: more shots
+            p.ammo["shots"] += c.reward_val
+            p.discard.append(name)
+        elif k == "lifetransfer":                # Life Transfer: your deck feeds your weapon
+            p.lp -= c.reward_val
+            if p.weapon_card().kind == "bow":
+                p.ammo["shots"] += 2
+            else:
+                p.weapon["dur"] += 2
+            p.lt_bonus = 2
+            p.discard.append(name)
+            self.log.append(f"{p.name} transfers life to {p.weapon['name']}")
         elif k == "conduit":                     # the Skull Lantern: a summon from the discard into the Weapon slot
             p.discard.remove(target)
             p.discard.append(name)
@@ -1071,6 +1188,10 @@ class Game:
                 p.ate_karambwan = True
             else:
                 p.ate_food = True
+            if c.effect == "cake":               # Cake: more at the start of your next turns
+                p.cake_left, p.cake_heal = c.duration, c.reward_val
+            if c.effect == "wildpie":            # Wild Pie: your next Ranged attack, this turn or next, +2
+                p.pie_turns = 2
             p.discard.append(name)
         elif k == "prayer":
             p.prayer = c.prayer
@@ -1152,6 +1273,10 @@ class Game:
         p.free_steps = 0
         p.exchanged = False
         p.fresh = Counter()
+        p.bound_now, p.bound = p.bound, False
+        p.furnace_used = False
+        if p.pie_turns:
+            p.pie_turns -= 1
         if p.cape is not None:
             p.cape += 1
             if p.cape >= self.rules["cape_turns"]:
@@ -1177,6 +1302,12 @@ class Game:
                 p.discard.append(p.buff)
                 p.buff = None
         p.buff_new = False
+        if p.cake_left:                      # Cake: the rest of it
+            p.cake_left -= 1
+            gain = min(p.cake_heal, self.rules["max_lp"] - p.lp, len(p.discard) if p.deck_life else p.cake_heal)
+            if gain > 0:
+                p.lp += gain
+                self.stats[i]["healed"] += gain
 
         w = p.weapon_card() if not self.rules["swing_action"] else None
         if w and w.kind == "weapon":
@@ -1216,6 +1347,7 @@ class Game:
             self.stats[i]["hand_discards"] += 1
 
         self._end_of_turn_checks(i)
+        p.bound_now = False
         self.turn += 1
         self.active = 1 - i
 
@@ -1224,7 +1356,7 @@ class Game:
         p = self.players[i]
         if a[0] == "quest" and p.free_steps < self.rules["free_quest_steps"]:
             return True
-        if a[0] == "exchange":
+        if a[0] == "exchange" or self.furnace_bar(i, a):
             return True
         if free_plays >= 3:
             return False
@@ -1237,6 +1369,11 @@ class Game:
             return c.free or (c.kind == "buff" and self.rules.get("buff_free", False))
         return False
 
+    def furnace_bar(self, i, a):
+        """Blast Furnace (Smithing 50): each player's first bar each turn is free."""
+        return (a[0] == "play" and self.location == "Blast Furnace" and not self.players[i].furnace_used
+                and CARDS[a[1]].kind == "material" and CARDS[a[1]].mat == "bar")
+
     def spend(self, i, a, actions, free_plays):
         """Account for action a: returns the new (actions left, free plays used)."""
         p = self.players[i]
@@ -1245,6 +1382,9 @@ class Game:
             return actions, free_plays
         if a[0] == "exchange":
             return actions, free_plays        # Grand Exchange: free, once per turn, outside the cap
+        if self.furnace_bar(i, a):
+            p.furnace_used = True
+            return actions, free_plays        # Blast Furnace: the first bar each turn, free, outside the cap
         if self.is_free(i, a, free_plays):
             return actions, free_plays + 1
         return actions - 1, free_plays

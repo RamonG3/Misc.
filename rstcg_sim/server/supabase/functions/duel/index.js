@@ -29,8 +29,9 @@
 //   reset                         -> { bank }           back to the starter decks and 0 GP (Story Mode's rewards stay)
 //   story { keys: ['ch1:A'] }     -> { bank, done: [key] }  Story Mode: the card a road gives (packs.js STORY_REWARDS),
 //                                    as the device reports finishing it (believed, like bot duels), each key once ever
-//   skill { keys: ['Attack:10'] } -> { bank, done: [key] }  a skill level's GP (skills.js REWARDS), as the device reports
-//                                    reaching it (believed, like bot duels), each key once ever (SKILLS_BRIEF.md)
+//   skill { keys: ['Attack:10'] } -> { bank, done: [key] }  a skill level's GP (skills.js REWARDS), or its exclusive card
+//                                    ('Attack:50', skills.js CARD_REWARDS), as the device reports reaching it (believed,
+//                                    like bot duels), each key once ever (SKILLS_BRIEF.md, EXCLUSIVES_BRIEF.md)
 //   pack { skill: 'Attack:40:1' } -> { bank, cards }        a skill level's free pack, opened by the server: each key once
 //                                    ever, and asking again gives the same cards
 // Online duels are paid by the database as the result is recorded (duel_append), and a deck taken online must
@@ -365,9 +366,9 @@ const OPS = {
     let bank = await bankOrOops(uid);
     const done = [];
     for (const key of keys) {
-      const gp = SKM.gpOf(key);
-      if (!gp) continue;
-      const r = await rpc('bank_apply', { p_user: uid, p_ref: `skill:${key}`, p_kind: 'skill', p_gp: gp, p_cards: null, p_packs: 0, p_free: false });
+      const gp = SKM.gpOf(key), card = SKM.cardOf(key);
+      if (!gp && !card) continue;
+      const r = await rpc('bank_apply', { p_user: uid, p_ref: `skill:${key}`, p_kind: 'skill', p_gp: gp, p_cards: card ? { [card]: 1 } : null, p_packs: 0, p_free: false });
       if (r.bank) bank = r.bank;
       if (r.ok) done.push(key);
     }

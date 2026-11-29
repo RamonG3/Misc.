@@ -1,0 +1,18 @@
+{
+ "hosts": {
+  "Rune Melee": ["Melee", {"Mithril Bar": 5, "Mithril Scimitar": 3, "Mithril Sword": 2}, {"Rune Bar": 5, "Rune Scimitar": 3, "Rune Dagger": 2}],
+  "Yew Ranged": ["Ranged", {"Willow Logs": 4, "Shortbow": 2, "Mithril Arrows": 3}, {"Yew Logs": 4, "Yew Shortbow": 2, "Rune Arrows": 3}]
+ },
+ "tests": [
+  ["Mithril Battleaxe", "Melee", "Mithril Scimitar", 2], ["Rune Battleaxe", "Rune Melee", "Rune Scimitar", 2],
+  ["Mithril Towershield", "Melee", "Kiteshield", 2], ["Rune Towershield", "Rune Melee", "Kiteshield", 2],
+  ["Ava's Attractor", "Ranged", "Rapid", 2], ["Rune Crossbow", "Yew Ranged", "Yew Shortbow", 2],
+  ["Weaken", "Air Mage", "Air Strike", 2], ["Bind", "Air Mage", "Air Strike", 2],
+  ["Steel Skin", "Lean Melee", "Burst of Strength", 2], ["Protect Item", "Melee", "Ricochet", 2],
+  ["Cake", "Ranged", "Lobster", 2], ["Wild Pie", "Ranged", "Lobster", 2],
+  ["Mithril Hatchet", "Ranged", "Longrange", 2], ["Rune Hatchet", "Ranged", "Longrange", 2],
+  ["Blast Furnace", "Melee", "Wilderness", 1], ["Masterwork Armour", "Rune Melee", "Bronze Platebody", 2],
+  ["Large Pouch", "Air Mage", "Rune Pouch", 2], ["Wicked Hood", "Air Mage", "Air Rune", 2],
+  ["Life Transfer", "Melee", "Slash", 2], ["Darkness", "Melee", "Ricochet", 2]
+ ]
+}

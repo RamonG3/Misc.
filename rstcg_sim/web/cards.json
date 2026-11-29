@@ -163,6 +163,14 @@
    "bonus": 4,
    "duration": 3
   },
+  "Ava's Attractor": {
+   "name": "Ava's Attractor",
+   "kind": "attractor",
+   "style": "ranged",
+   "free": true,
+   "reward_val": 3,
+   "skill": "Ranged 50"
+  },
   "Banker": {
    "name": "Banker",
    "kind": "npc",
@@ -191,6 +199,24 @@
    "spec": "sunder",
    "spec_cost": 3,
    "spec_val": 5
+  },
+  "Bind": {
+   "name": "Bind",
+   "kind": "spell",
+   "style": "magic",
+   "req": [
+    [
+     "Chaos Rune",
+     1
+    ],
+    [
+     "Elemental Rune",
+     3
+    ]
+   ],
+   "damage": 8,
+   "effect": "bind",
+   "skill": "Magic 80"
   },
   "Bite": {
    "name": "Bite",
@@ -281,6 +307,11 @@
    "soak": 9,
    "unshatter": true,
    "story": "boss"
+  },
+  "Blast Furnace": {
+   "name": "Blast Furnace",
+   "kind": "location",
+   "skill": "Smithing 50"
   },
   "Blood Rune": {
    "name": "Blood Rune",
@@ -524,6 +555,15 @@
    "damage": 9,
    "story": "boss"
   },
+  "Cake": {
+   "name": "Cake",
+   "kind": "food",
+   "heal": 2,
+   "effect": "cake",
+   "reward_val": 2,
+   "duration": 2,
+   "skill": "Cooking 50"
+  },
   "Chaos Rune": {
    "name": "Chaos Rune",
    "kind": "material",
@@ -575,7 +615,8 @@
    "style": "melee",
    "durability": 2,
    "allowed": [
-    "mace"
+    "mace",
+    "battleaxe"
    ],
    "damage": 6
   },
@@ -598,6 +639,13 @@
      3
     ]
    ]
+  },
+  "Darkness": {
+   "name": "Darkness",
+   "kind": "prayer",
+   "style": "necrotic",
+   "prayer": "any",
+   "skill": "Necromancy 80"
   },
   "Death Rune": {
    "name": "Death Rune",
@@ -1251,6 +1299,13 @@
    "kind": "shield",
    "soak": 8
   },
+  "Large Pouch": {
+   "name": "Large Pouch",
+   "kind": "largepouch",
+   "free": true,
+   "reward_val": 2,
+   "skill": "Runecrafting 50"
+  },
   "Lava Flurry": {
    "name": "Lava Flurry",
    "kind": "spell",
@@ -1305,6 +1360,14 @@
      1
     ]
    ]
+  },
+  "Life Transfer": {
+   "name": "Life Transfer",
+   "kind": "lifetransfer",
+   "style": "necrotic",
+   "free": true,
+   "reward_val": 2,
+   "skill": "Necromancy 50"
   },
   "Lobster": {
    "name": "Lobster",
@@ -1433,6 +1496,41 @@
     ]
    ]
   },
+  "Masterwork Armour": {
+   "name": "Masterwork Armour",
+   "kind": "armor",
+   "style": "melee",
+   "req": [
+    [
+     "Mithril Bar",
+     1
+    ],
+    [
+     "Rune Bar",
+     2
+    ]
+   ],
+   "armor": [
+    [
+     "melee",
+     -2
+    ],
+    [
+     "ranged",
+     -4
+    ],
+    [
+     "magic",
+     -2
+    ],
+    [
+     "necrotic",
+     -1
+    ]
+   ],
+   "bonus": 3,
+   "skill": "Smithing 80"
+  },
   "Miasma Rune": {
    "name": "Miasma Rune",
    "kind": "material",
@@ -1483,6 +1581,26 @@
    "kind": "material",
    "mat": "bar"
   },
+  "Mithril Battleaxe": {
+   "name": "Mithril Battleaxe",
+   "kind": "weapon",
+   "style": "melee",
+   "req": [
+    [
+     "Bronze Bar",
+     1
+    ],
+    [
+     "Mithril Bar",
+     2
+    ]
+   ],
+   "hit": 11,
+   "durability": 3,
+   "wclass": "battleaxe",
+   "two_handed": true,
+   "skill": "Attack 50"
+  },
   "Mithril Darts": {
    "name": "Mithril Darts",
    "kind": "thrown",
@@ -1509,6 +1627,13 @@
     "Mithril Bar",
     "Willow Logs"
    ]
+  },
+  "Mithril Hatchet": {
+   "name": "Mithril Hatchet",
+   "kind": "hatchet",
+   "free": true,
+   "reward_val": 2,
+   "skill": "Woodcutting 50"
   },
   "Mithril Knives": {
    "name": "Mithril Knives",
@@ -1633,6 +1758,18 @@
    "hit": 12,
    "durability": 2,
    "wclass": "axe"
+  },
+  "Mithril Towershield": {
+   "name": "Mithril Towershield",
+   "kind": "shield",
+   "req": [
+    [
+     "Mithril Bar",
+     2
+    ]
+   ],
+   "soak": 11,
+   "skill": "Defence 50"
   },
   "Moonlit Circle": {
    "name": "Moonlit Circle",
@@ -1783,6 +1920,13 @@
     ]
    ],
    "reward_val": 1
+  },
+  "Protect Item": {
+   "name": "Protect Item",
+   "kind": "prayer",
+   "effect": "protectitem",
+   "reward_val": 3,
+   "skill": "Prayer 80"
   },
   "Protect from Magic": {
    "name": "Protect from Magic",
@@ -1942,6 +2086,44 @@
    "kind": "material",
    "mat": "bar"
   },
+  "Rune Battleaxe": {
+   "name": "Rune Battleaxe",
+   "kind": "weapon",
+   "style": "melee",
+   "req": [
+    [
+     "Mithril Bar",
+     1
+    ],
+    [
+     "Rune Bar",
+     2
+    ]
+   ],
+   "hit": 16,
+   "durability": 3,
+   "wclass": "battleaxe",
+   "two_handed": true,
+   "skill": "Attack 80"
+  },
+  "Rune Crossbow": {
+   "name": "Rune Crossbow",
+   "kind": "bow",
+   "style": "ranged",
+   "req": [
+    [
+     "Willow Logs",
+     1
+    ],
+    [
+     "Yew Logs",
+     2
+    ]
+   ],
+   "hit": 9,
+   "arrow_tier": 3,
+   "skill": "Ranged 80"
+  },
   "Rune Dagger": {
    "name": "Rune Dagger",
    "kind": "weapon",
@@ -1977,6 +2159,13 @@
    "hit": 8,
    "durability": 5,
    "wclass": "dart"
+  },
+  "Rune Hatchet": {
+   "name": "Rune Hatchet",
+   "kind": "hatchet",
+   "free": true,
+   "reward_val": 3,
+   "skill": "Woodcutting 80"
   },
   "Rune Knives": {
    "name": "Rune Knives",
@@ -2111,6 +2300,18 @@
    "hit": 17,
    "durability": 2,
    "wclass": "axe"
+  },
+  "Rune Towershield": {
+   "name": "Rune Towershield",
+   "kind": "shield",
+   "req": [
+    [
+     "Rune Bar",
+     1
+    ]
+   ],
+   "soak": 14,
+   "skill": "Defence 80"
   },
   "Saradomin Sword": {
    "name": "Saradomin Sword",
@@ -2267,7 +2468,8 @@
    "style": "melee",
    "allowed": [
     "sword",
-    "scimitar"
+    "scimitar",
+    "battleaxe"
    ],
    "damage": 4
   },
@@ -2509,6 +2711,13 @@
     "Fire Rune",
     "Water Rune"
    ]
+  },
+  "Steel Skin": {
+   "name": "Steel Skin",
+   "kind": "buff",
+   "effect": "steelskin",
+   "duration": 3,
+   "skill": "Prayer 50"
   },
   "Superheat": {
    "name": "Superheat",
@@ -2757,6 +2966,24 @@
    "damage": 16,
    "heals": 2
   },
+  "Weaken": {
+   "name": "Weaken",
+   "kind": "spell",
+   "style": "magic",
+   "req": [
+    [
+     "Chaos Rune",
+     1
+    ],
+    [
+     "Elemental Rune",
+     2
+    ]
+   ],
+   "damage": 5,
+   "effect": "weaken",
+   "skill": "Magic 50"
+  },
   "White Knight Armor": {
    "name": "White Knight Armor",
    "kind": "armor",
@@ -2783,6 +3010,20 @@
     ]
    ],
    "story": "reward"
+  },
+  "Wicked Hood": {
+   "name": "Wicked Hood",
+   "kind": "material",
+   "mat": "hood",
+   "skill": "Runecrafting 80"
+  },
+  "Wild Pie": {
+   "name": "Wild Pie",
+   "kind": "food",
+   "heal": 6,
+   "effect": "wildpie",
+   "reward_val": 2,
+   "skill": "Cooking 80"
   },
   "Wilderness": {
    "name": "Wilderness",

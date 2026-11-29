@@ -21,7 +21,7 @@
     two_handed: false, free_swing_after_spell: false, wears: 0, draws: 0, reacts_to: '', converts_to: '',
     bonus: 0, effect: '', spec: '', spec_cost: 0, spec_val: 0, qp: 0, steps: [], reward_val: 0,
     duration: 0, families: 0, hits: 1, equip_swing: false, expend: [], fam_req: [],
-    heals: 0, fetch: '', unshatter: false, burns: '', story: '', summon_bonus: 0,
+    heals: 0, fetch: '', unshatter: false, burns: '', story: '', summon_bonus: 0, skill: '',
   };
 
   const CARDS = {};
@@ -51,6 +51,32 @@
   // Is this attack a summon's swing or throw? (the Necromancy Cape's count, the First Necromancer's bonus)
   const summonAttack = (p, src) => SUMMON_SRC.has(src) && p.weapon !== null && CARDS[p.weapon.name].wclass === 'summon';
   const WEAPON_KINDS = ['weapon', 'thrown', 'bow', 'staff'];
+  // the skill level exclusives (2026-11-29, EXCLUSIVES_BRIEF.md)
+  const LT_SRC = new Set(['weapon', 'bow', 'thrown', 'autocast', 'ability', 'spec']);   // a hit with your weapon (Life Transfer, Wild Pie)
+  const BOUND_ACTS = new Set(['swing', 'free_swing', 'spec']);
+  const BOUND_KINDS = new Set(['ability', 'rapid', 'longrange']);     // cards that attack with your weapon
+  // A rune in a card's requirement (the Wicked Hood can stand in for one).
+  const isRune = (m) => m === 'Elemental Rune' || (!!CARDS[m] && CARDS[m].mat === 'rune');
+  // The Hatchets and the Large Pouch: which cards of your deck could go into play, as "A|B" (sorted names),
+  // every different choice of up to reward_val of them.
+  function gatherChoices(p, c) {
+    const want = c.kind === 'hatchet' ? (n) => CARDS[n].kind === 'material' && CARDS[n].mat === 'log' : (n) => ELEMENTAL.includes(n);
+    const have = {};
+    let total = 0;
+    for (const n of p.deck) if (want(n)) { have[n] = (have[n] || 0) + 1; total++; }
+    const k = Math.min(c.reward_val, total);
+    if (!k) return [];
+    const names = Object.keys(have).sort();
+    const out = [];
+    const walk = (start, left, picked) => {
+      if (!left) { out.push(picked.join('|')); return; }
+      for (let j = start; j < names.length; j++) {
+        if (picked.filter((x) => x === names[j]).length < have[names[j]]) walk(j, left - 1, [...picked, names[j]]);
+      }
+    };
+    walk(0, k, []);
+    return out;
+  }
 
   // ---------- small helpers ----------
   class RNG {                       // mulberry32: small, fast, seedable
@@ -129,6 +155,14 @@
       this.free_steps = 0;
       this.lumbridge_used = false;     // Lumbridge has saved this player's last card
       this.exchanged = false;          // Grand Exchange used this turn
+      // the skill level exclusives (2026-11-29)
+      this.bound = false;              // Bind: no weapon attacks on your next turn
+      this.bound_now = false;          // ... this turn
+      this.furnace_used = false;       // Blast Furnace: this turn's free bar is played
+      this.cake_left = 0;              // Cake: your turns it still heals at the start of
+      this.cake_heal = 0;
+      this.pie_turns = 0;              // Wild Pie: your next Ranged attack +2, this turn or your next
+      this.lt_bonus = 0;               // Life Transfer: your next hit +2
     }
 
     // Your deck is your life: damage mills from the top, healing puts random cards
@@ -193,13 +227,26 @@
       return mine === top && top > 0;
     }
     meets(req, real = false) {
-      for (let j = 0; j < req.length; j++) if (this.count(req[j][0], real) < req[j][1]) return false;
-      return true;
+      const hood = this.materials['Wicked Hood'] || 0;
+      if (!hood) {
+        for (let j = 0; j < req.length; j++) if (this.count(req[j][0], real) < req[j][1]) return false;
+        return true;
+      }
+      let short = 0;                   // the Wicked Hood (Runecrafting 80): one rune of any kind, wherever it's short
+      for (let j = 0; j < req.length; j++) {
+        const d = req[j][1] - this.count(req[j][0], real);
+        if (d > 0) {
+          if (!isRune(req[j][0])) return false;
+          short += d;
+        }
+      }
+      return short <= hood;
     }
     family_count(fam) {
       const mats = this.materials;
       let n = 0;
       for (const m in mats) if (fam === 'any' || CARDS[m].mat === fam) n += mats[m];
+      if (fam === 'rune') n += mats['Wicked Hood'] || 0;     // it counts as a rune
       return n;
     }
     weapon_card() { return this.weapon ? CARDS[this.weapon.name] : null; }
@@ -245,6 +292,10 @@
       let extra = 0;
       if (p.armor && CARDS[p.armor].bonus && !NO_BUFF_SRC.has(src)) extra = CARDS[p.armor].bonus;  // Void
       if (p.armor && CARDS[p.armor].summon_bonus && summonAttack(p, src)) extra += CARDS[p.armor].summon_bonus;  // Robes of the First Necromancer
+      if (LT_SRC.has(src)) {
+        extra += p.lt_bonus;                              // Life Transfer: your next hit +2
+        if (style === 'ranged' && p.pie_turns > 0) extra += 2;   // Wild Pie: your next Ranged attack +2
+      }
       if (p.buff && !NO_BUFF_SRC.has(src)) {
         const c = CARDS[p.buff];
         if (c.prayer === style || c.prayer === 'any') return c.bonus + extra;   // 'any': Smite (Round 22)
@@ -274,6 +325,7 @@
       if (o.longrange && style === 'melee') amount -= 2;
       if (o.light && style === 'melee') amount = Math.floor(amount / 2);
       if (o.sanctuary && style !== 'none') amount -= o.sanctuary;
+      if (o.buff && CARDS[o.buff].effect === 'steelskin' && style !== 'none') amount -= 2;   // Steel Skin: damage you take -2
       amount = Math.max(0, amount);
       if (!ignore_prayer && o.prayer === style) amount = Math.floor(amount / 2);
       let soaked = 0;
@@ -292,7 +344,7 @@
       const opts = [];
       for (const name of uniq(d.hand)) {
         const c = CARDS[name];
-        if (c.kind === 'prayer' && c.prayer === style && src !== 'punch' && !this.noPrayers()) opts.push(name);
+        if (c.kind === 'prayer' && (c.prayer === style || c.prayer === 'any') && src !== 'punch' && !this.noPrayers()) opts.push(name);
         else if (c.kind === 'reversal' && c.reacts_to === style) opts.push(name);
       }
       if (!opts.length) return null;
@@ -321,6 +373,11 @@
       const bonus = opts.no_bonus ? 0 : this.attack_bonus(i, style, src);
       const bySummon = summonAttack(this.players[i], src);
       amount += bonus;
+      if (!opts.no_bonus && LT_SRC.has(src)) {      // the next hit's bonuses are used up, blocked or not
+        const q = this.players[i];
+        q.lt_bonus = 0;
+        if (style === 'ranged') q.pie_turns = 0;
+      }
       if (amount > 0 && !opts.unreactable && (await this.offer_reaction(i, amount, style, src))) return 0;
       if (this.winner !== null) return 0;
       const o = this.opp(i);
@@ -341,6 +398,10 @@
         to_lp = o.lp - 1;
         this.stat(1 - i, 'lumbridge_saves');
         this.note(`Lumbridge saves ${poss(o)} last card`, 1 - i);
+      }
+      if (to_lp >= o.lp && o.lp > 0) {
+        const keep = this.protect_item(i);
+        if (keep) to_lp = Math.max(0, o.lp - keep);
       }
       o.set_lp(o.lp - to_lp);
       this.stat(i, 'dmg_' + src, to_lp);
@@ -372,6 +433,24 @@
         o.buff = null;
       }
       return to_lp;
+    }
+
+    // Protect Item (Prayer 80): a reaction. When damage would empty your deck, you keep reward_val cards.
+    // Played for you (nobody would rather lose), once a round like any reaction; not where prayers are banned.
+    protect_item(i) {
+      const o = this.opp(i);
+      const rnd = Math.floor(this.turn / 2);
+      const name = o.hand.find((n) => CARDS[n].effect === 'protectitem');
+      if (!name || o.reacted_round === rnd || this.noPrayers()) return 0;
+      const c = CARDS[name];
+      removeOne(o.hand, name);
+      o.discard.push(name);
+      o.reacted_round = rnd;
+      this.stat(1 - i, 'reactions_prayer');
+      inc(o.cape_prog, 'reaction');
+      this.note(`${subj(o)} ${vb(o, 'react', 'reacts')} with ${name}, keeping ${Math.min(o.lp, c.reward_val)} cards`, 1 - i);
+      this.emit({ type: 'react', who: 1 - i, card: name });
+      return c.reward_val;
     }
 
     lose_material(p, name) {
@@ -493,6 +572,7 @@
         for (const n of uniq(p.hand)) acts.push(['varrock', n]);       // discard a card, heal 3
       if (this.location === 'Grand Exchange' && !p.exchanged && p.deck.length)
         for (const n of uniq(p.hand)) acts.push(['exchange', n]);      // free: discard a card, draw one
+      if (p.bound_now) return acts.filter((a) => !BOUND_ACTS.has(a[0]) && !(a[0] === 'play' && BOUND_KINDS.has(CARDS[a[1]].kind)));   // Bind (Magic 80)
       return acts;
     }
 
@@ -537,6 +617,14 @@
           }
         case 'pouch':
           return uniq(p.deck).filter((t) => CARDS[t].mat === 'rune').map((t) => ['play', n, t]);
+        case 'hatchet': case 'largepouch':     // the Hatchets, the Large Pouch: cards from your deck into play
+          return gatherChoices(p, c).map((t) => ['play', n, t]);
+        case 'attractor':                      // Ava's Attractor: your arrows (or the bow's own shots)
+          return w && w.kind === 'bow' && p.ammo ? play : [];
+        case 'lifetransfer': {                 // your weapon, or your bow's arrows; and a deck that outlasts the cost
+          const armed = w && ((w.kind === 'bow' && p.ammo) || (w.kind !== 'bow' && p.weapon.dur));
+          return armed && p.lp > c.reward_val ? play : [];
+        }
         case 'conduit':     // a summon from your discard pile, if you could play it from your hand
           return uniq(p.discard).filter((t) => CARDS[t].wclass === 'summon' && this.card_actions(i, CARDS[t], no_damage).length)
             .map((t) => ['play', n, t]);
@@ -788,6 +876,14 @@
         case 'spell': {
           if (c.damage) await this.deal(i, c.damage, c.style === 'necrotic' ? 'necrotic' : 'magic', 'spell', { shatter: c.burns === 'shatter', ignore_shield: c.burns === 'pierce' });
           if (c.wears) this.wear_opponent(i, c.wears);
+          if (c.effect === 'weaken' && this.winner === null) {    // Weaken (Magic 50): they lose an action next turn
+            o.lost_actions = Math.max(o.lost_actions, 1);
+            this.note(`${subj(o)} ${vb(o, 'lose', 'loses')} an action next turn`, i);
+          }
+          if (c.effect === 'bind' && this.winner === null) {      // Bind (Magic 80): no weapon attacks next turn
+            o.bound = true;
+            this.note(`${subj(o)} ${vb(o, 'are', 'is')} bound: no weapon attacks next turn`, i);
+          }
           if (c.heals && this.winner === null) {
             const before = p.lp;
             p.set_lp(p.lp + Math.min(c.heals, this.rules.max_lp - p.lp));
@@ -872,6 +968,23 @@
           this.rng.shuffle(p.deck);
           p.discard.push(name);
           break;
+        case 'hatchet': case 'largepouch':     // cards from your deck into play
+          for (const t of target.split('|')) { removeOne(p.deck, t); inc(p.materials, t); }
+          this.rng.shuffle(p.deck);
+          p.discard.push(name);
+          break;
+        case 'attractor':              // Ava's Attractor: more shots
+          p.ammo.shots += c.reward_val;
+          p.discard.push(name);
+          break;
+        case 'lifetransfer':           // Life Transfer: your deck feeds your weapon
+          p.set_lp(p.lp - c.reward_val);
+          if (p.weapon_card().kind === 'bow') p.ammo.shots += 2;
+          else p.weapon.dur += 2;
+          p.lt_bonus = 2;
+          p.discard.push(name);
+          this.note(`${subj(p)} ${vb(p, 'transfer', 'transfers')} life to ${p.weapon.name}`, i);
+          break;
         case 'conduit':                // the Skull Lantern: a summon from the discard into the Weapon slot
           removeOne(p.discard, target);
           p.discard.push(name);
@@ -902,6 +1015,8 @@
           this.emit({ type: 'heal', who: i, amount: p.lp - before });
           if (c.stacks_with_food) p.ate_karambwan = true;
           else p.ate_food = true;
+          if (c.effect === 'cake') { p.cake_left = c.duration; p.cake_heal = c.reward_val; }   // Cake: more at the start of your next turns
+          if (c.effect === 'wildpie') p.pie_turns = 2;    // Wild Pie: your next Ranged attack, this turn or next, +2
           p.discard.push(name);
           break;
         }
@@ -982,6 +1097,10 @@
       p.free_steps = 0;
       p.exchanged = false;
       p.fresh = {};
+      p.bound_now = p.bound;
+      p.bound = false;
+      p.furnace_used = false;
+      if (p.pie_turns) p.pie_turns -= 1;
       if (p.cape !== null) {
         p.cape += 1;
         if (p.cape >= this.rules.cape_turns) {
@@ -1001,6 +1120,12 @@
         }
       }
       p.buff_new = false;
+      if (p.cake_left) {                         // Cake: the rest of it
+        p.cake_left -= 1;
+        const before = p.lp;
+        p.set_lp(p.lp + Math.min(p.cake_heal, this.rules.max_lp - p.lp, p.discard.length));
+        if (p.lp > before) { this.emit({ type: 'heal', who: i, amount: p.lp - before }); this.note(`${Poss(p)} Cake heals ${p.lp - before}`, i); }
+      }
       if (this.turn > 0) {                       // the first player skips the turn-1 draw
         this.draw(i);
         if (this.winner !== null) return false;
@@ -1035,6 +1160,7 @@
         removeOne(p.hand, name);
         p.discard.push(name);
       }
+      p.bound_now = false;
       this.turn += 1;
       this.active = 1 - i;
     }
@@ -1043,7 +1169,7 @@
     is_free(i, a, free_plays) {
       const p = this.players[i];
       if (a[0] === 'quest' && p.free_steps < this.rules.free_quest_steps) return true;
-      if (a[0] === 'exchange') return true;
+      if (a[0] === 'exchange' || this.furnace_bar(i, a)) return true;
       if (free_plays >= this.rules.free_plays_max) return false;
       if (a[0] === 'free_swing') return true;
       if (a[0] === 'spec') return FREE_SPECS.has(p.weapon_card().spec);
@@ -1054,6 +1180,12 @@
       return false;
     }
 
+    // Blast Furnace (Smithing 50): each player's first bar each turn is free.
+    furnace_bar(i, a) {
+      return a[0] === 'play' && this.location === 'Blast Furnace' && !this.players[i].furnace_used
+        && CARDS[a[1]].kind === 'material' && CARDS[a[1]].mat === 'bar';
+    }
+
     spend(i, a, actions, free_plays) {
       const p = this.players[i];
       if (a[0] === 'quest' && p.free_steps < this.rules.free_quest_steps) {
@@ -1061,6 +1193,7 @@
         return [actions, free_plays];
       }
       if (a[0] === 'exchange') return [actions, free_plays];   // Grand Exchange: free, outside the cap
+      if (this.furnace_bar(i, a)) { p.furnace_used = true; return [actions, free_plays]; }   // Blast Furnace: the first bar, free, outside the cap
       if (this.is_free(i, a, free_plays)) return [actions, free_plays + 1];
       return [actions - 1, free_plays];
     }
@@ -1096,7 +1229,7 @@
     return false;
   }
 
-  const api = { setData, CARDS, CAPES, DECKS, RULES, Game, Player, RNG, recoverable, uniq, FREE_SPECS, WEAPON_KINDS, ELEMENTAL };
+  const api = { setData, CARDS, CAPES, DECKS, RULES, Game, Player, RNG, recoverable, uniq, FREE_SPECS, WEAPON_KINDS, ELEMENTAL, gatherChoices, isRune };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RSTCG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

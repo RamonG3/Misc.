@@ -16,7 +16,7 @@
 
   function make(CARDS, set1) {
     const rarityOf = (n) => (set1[n] ? set1[n].rarity : 'C');
-    const isBasic = (n) => !!CARDS[n] && CARDS[n].kind === 'material' && (!set1[n] || set1[n].rarity === 'C');   // any number
+    const isBasic = (n) => !!CARDS[n] && CARDS[n].kind === 'material' && !CARDS[n].skill && (!set1[n] || set1[n].rarity === 'C');   // any number
     const real = (n) => !!CARDS[n] && CARDS[n].kind !== 'cape' && !/\(cut/.test(n) && CARDS[n].story !== 'boss';
     function check(cards, owned) {
       const rows = Object.entries(cards || {});

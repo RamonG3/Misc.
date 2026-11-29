@@ -1048,8 +1048,9 @@ html, body { touch-action: manipulation; }
     let stat = '';
     switch (c.kind) {
       case 'material':
-        type = `Material · ${FAM[c.mat] || c.mat}`;
-        t.push(c.combo.length ? `Counts as 1 ${c.combo[0]} and 1 ${c.combo[1]} at once.` : 'Stays in play. Never spent.');
+        type = c.mat === 'hood' ? 'Material · Runecrafting' : `Material · ${FAM[c.mat] || c.mat}`;
+        t.push(c.mat === 'hood' ? 'Counts as one rune of any kind, wherever a card needs one. Stays in play.'
+          : c.combo.length ? `Counts as 1 ${c.combo[0]} and 1 ${c.combo[1]} at once.` : 'Stays in play. Never spent.');
         break;
       case 'spell':
         type = 'Spell';
@@ -1058,6 +1059,8 @@ html, body { touch-action: manipulation; }
         if (c.wears) t.push(`Their weapon loses ${c.wears} durability (or ammo ${plural(c.wears, 'shot')}).`);
         if (c.fetch) t.push(`Play ${c.fetch} from your deck${c.draws ? ', then draw a card' : ''}.`);
         else if (c.draws) t.push(`Draw ${c.draws}.`);
+        if (c.effect === 'weaken') t.push('They lose an action on their next turn.');
+        if (c.effect === 'bind') t.push('Next turn they can’t attack with their weapon: no swings, no specials, no abilities.');
         break;
       case 'weapon':
         type = c.wclass === 'summon' ? `Summon · ${S[c.styles[0] || 'melee']}` : `Weapon · ${c.wclass || 'blade'}${c.legendary ? ' · Legendary' : ''}`;
@@ -1109,6 +1112,12 @@ html, body { touch-action: manipulation; }
         if (c.needs_melee_weapon) t.push('Needs a Melee weapon equipped.');
         break;
       case 'pouch': type = 'Item'; t.push('Put a rune of your choice from your deck into play.'); break;
+      case 'largepouch': type = 'Item'; t.push(`Free: put ${c.reward_val} Air, Water, Earth or Fire Runes of your choice from your deck into play.`); break;
+      case 'hatchet': type = 'Item'; t.push(`Free: put ${c.reward_val} logs of your choice from your deck into play.`); break;
+      case 'attractor': type = 'Item · Ranged'; stat = `+${c.reward_val} shots`; t.push(`Free: your arrows get ${c.reward_val} more shots (or your bow’s own shots).`); break;
+      case 'lifetransfer': type = 'Necromancy'; stat = '+2 durability · +2 hit';
+        t.push(`Free: discard the top ${c.reward_val} cards of your deck. Your weapon gets +2 durability (a bow: its arrows +2 shots).`);
+        t.push('Your next hit with it +2.'); break;
       case 'conduit': type = 'Item · Conduit'; t.push('Put a summon from your discard pile straight into your Weapon slot. You still need its materials.'); break;
       case 'ritual': type = 'Ritual'; t.push('Choose an Ectoplasm or a summon in your deck. The Ectoplasm goes into play, the summon into your hand. Shuffle your deck.'); break;
       case 'armor':
@@ -1123,12 +1132,21 @@ html, body { touch-action: manipulation; }
         if (c.unshatter) t.push('Shatter doesn’t break it: Legendary hits and Sunder only use up what they hit for.'); break;
       case 'hammer': type = 'Item'; stat = `+${c.bonus}`; t.push(`+${c.bonus} durability to your weapon (not a Legendary), or +${c.bonus} soak to your shield.`); break;
       case 'teleport': type = 'Item · teleport'; t.push(`Play ${c.fetch} from your deck.`); break;
-      case 'food': type = 'Food'; stat = `Heal ${c.heal}`; t.push(c.stacks_with_food ? 'Eat it with other food.' : 'One food a turn.'); t.push('Shuffles discards under your deck.'); break;
-      case 'prayer': type = 'Reaction · Prayer'; stat = `Block ${S[c.prayer]}`; t.push(`On their turn: block one ${S[c.prayer]} attack.`); break;
+      case 'food': type = 'Food'; stat = `Heal ${c.heal}`;
+        if (c.effect === 'cake') t.push(`Then heal ${c.reward_val} at the start of each of your next ${c.duration} turns.`);
+        if (c.effect === 'wildpie') t.push(`Your next Ranged attack, this turn or next, +${c.reward_val}.`);
+        t.push(c.stacks_with_food ? 'Eat it with other food.' : 'One food a turn.'); t.push('Shuffles discards under your deck.'); break;
+      case 'prayer':
+        type = c.style === 'necrotic' ? 'Reaction · Necromancy' : 'Reaction · Prayer';
+        if (c.effect === 'protectitem') { stat = `Keep ${c.reward_val}`; t.push(`When damage would empty your deck, keep ${c.reward_val} cards instead. Played for you.`); }
+        else if (c.prayer === 'any') { stat = 'Block any'; t.push('On their turn: block one attack of any style.'); }
+        else { stat = `Block ${S[c.prayer]}`; t.push(`On their turn: block one ${S[c.prayer]} attack.`); }
+        break;
       case 'reversal': type = 'Reaction'; stat = `${S[c.reacts_to]} → ${S[c.converts_to]}`; t.push(`On their turn: a ${S[c.reacts_to]} attack comes back as ${S[c.converts_to]}.`); break;
       case 'buff':
         type = c.duration ? 'Elite prayer' : 'Prayer';
-        stat = c.effect === 'smite' ? 'Smite' : c.effect === 'redemption' ? 'Redemption' : c.effect === 'wrath' ? 'Wrath' : `${S[c.prayer]} +${c.bonus}`;
+        stat = c.effect === 'smite' ? 'Smite' : c.effect === 'redemption' ? 'Redemption' : c.effect === 'wrath' ? 'Wrath' : c.effect === 'steelskin' ? 'Damage −2' : `${S[c.prayer]} +${c.bonus}`;
+        if (c.effect === 'steelskin') t.push('Damage you take −2.');
         if (c.effect === 'smite') t.push(`All your attacks +${c.bonus}. When your attack deals damage, their prayer ends.`);
         if (c.effect === 'wrath') t.push(`All your attacks +${c.bonus}. When your attack deals damage, heal ${c.reward_val}.`);
         if (c.effect === 'redemption') t.push(`When damage leaves you at 1–10 cards, heal ${c.reward_val}.`);
@@ -1152,6 +1170,7 @@ html, body { touch-action: manipulation; }
           'Duel Arena': 'No food, no prayers of any kind. Active prayers end when it arrives.',
           'Grand Exchange': 'Once a turn, free: discard a card from hand to draw a card. Either player.',
           'City of Um': 'Necrotic damage +2, for both players. Summons come into play with +1 durability.',
+          'Blast Furnace': 'Each player’s first bar each turn is free to play.',
           // Story Mode's boss Locations (2026-11-18: they had no text, which made a 0-damage Punch a mystery)
           'Draynor Manor': 'Magic damage +2, Melee damage −2, for both players. Punches are unchanged.',
           'Moonlit Circle': 'Melee damage +2, Magic damage −2, for both players. Punches are unchanged.',
@@ -1174,14 +1193,14 @@ html, body { touch-action: manipulation; }
   // =====================================================================================
   const RARITY = { C: 'Common', U: 'Uncommon', R: 'Rare', L: 'Legendary' };
   const GLYPH = { material: 'M', food: 'F', npc: 'N', location: 'L', quest: 'Q', shield: 'S', hammer: 'I', pouch: 'I', buff: 'P',
-    prayer: 'P', reversal: 'R', destroy: 'D', teleport: 'I', conduit: 'I', ritual: 'R' };
+    prayer: 'P', reversal: 'R', destroy: 'D', teleport: 'I', conduit: 'I', ritual: 'R', largepouch: 'I', hatchet: 'I', attractor: 'I', lifetransfer: 'N' };
   const STYLES = ['melee', 'ranged', 'magic', 'necrotic'];
   const MAT_COLOR = { 'Bronze Bar': '#b0773c', 'Mithril Bar': '#5b6fa8', 'Rune Bar': '#3d9fb0', 'Enchanted Bar': '#7a5bb0', 'Black Bar': '#34323a',
     'Mithril Grapple': '#5b8f8a', 'Normal Logs': '#9a7448', 'Willow Logs': '#8f9d55', 'Yew Logs': '#6e4a2a',
     'Enchanted Logs': '#8a6ab0', 'Air Rune': '#f4f4f4', 'Fire Rune': '#d8503a', 'Water Rune': '#3f7fd0', 'Earth Rune': '#6c8a3a',
     'Chaos Rune': '#e0a030', 'Death Rune': '#202020', 'Blood Rune': '#a01818', 'Smoke Rune': '#8c8c8c', 'Dust Rune': '#b8a070',
     'Mist Rune': '#a9c4e0', 'Lava Rune': '#c8602a', 'Steam Rune': '#b8b8c8', 'Mud Rune': '#7a6040',
-    'Ectoplasm': '#7ad98a', 'Spirit Rune': '#d9d2f0', 'Bone Rune': '#e6dcc0', 'Flesh Rune': '#c0606a', 'Miasma Rune': '#6f8a3a' };
+    'Ectoplasm': '#7ad98a', 'Wicked Hood': '#4a2f6b', 'Spirit Rune': '#d9d2f0', 'Bone Rune': '#e6dcc0', 'Flesh Rune': '#c0606a', 'Miasma Rune': '#6f8a3a' };
   // Every Necromancy card but its materials has the purple frame, summons included (Ramon, 2026-11-25)
   const frameOf = (c) => (c.kind === 'material' ? FRAME.material : c.wclass === 'summon' ? FRAME.necrotic : STYLES.includes(c.style) ? FRAME[c.style] : FRAME.neutral);
   const styleIcon = (s) => (ICON[s] ? `<img src="${ICON[s]}" alt="${S[s] || s}">` : '');
@@ -1197,6 +1216,9 @@ html, body { touch-action: manipulation; }
     }
     if (c.mat === 'rune') {
       return `<svg width="${w * .6}" height="${w * .6}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="#8d8a84" stroke="#1b140e" stroke-width="4"/><circle cx="50" cy="50" r="28" fill="${col}" stroke="#1b140e" stroke-width="2"/></svg>`;
+    }
+    if (c.mat === 'hood') {          // the Wicked Hood (until its art comes): a hood with a glowing rune
+      return `<svg width="${w * .6}" height="${w * .6}" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8C26 8 14 32 16 58c1 14-4 24-8 32h84c-4-8-9-18-8-32C86 32 74 8 50 8z" fill="#4a2f6b" stroke="#1b140e" stroke-width="4" stroke-linejoin="round"/><path d="M50 30c-12 0-20 12-20 26v20h40V56c0-14-8-26-20-26z" fill="#140d1c"/><circle cx="50" cy="58" r="8" fill="#e9c46a"/></svg>`;
     }
     return `<svg width="${w}" height="${w * .62}" viewBox="0 0 210 130" aria-hidden="true"><g stroke="#1b140e" stroke-width="5"><rect x="30" y="58" width="150" height="44" rx="22" fill="${col}"/><ellipse cx="180" cy="80" rx="14" ry="22" fill="#d9bf8c"/><rect x="45" y="24" width="140" height="40" rx="20" fill="${col}" style="filter:brightness(1.15)"/><ellipse cx="185" cy="44" rx="12" ry="20" fill="#d9bf8c"/></g></svg>`;
   }
@@ -1237,7 +1259,8 @@ html, body { touch-action: manipulation; }
     const s1 = SET1[name] || {};
     // a reward names the chapter that gives it (it said "Chapter 1" for every reward until 2026-11-23)
     const rewardCh = c.story === 'reward' && (window.RSTCGStory.CHAPTERS || []).find((ch) => Object.values(ch.rewards || {}).includes(name));
-    const foot = c.story === 'reward' ? `Story reward${rewardCh ? ` · Chapter ${rewardCh.n}` : ''}` : c.story === 'boss' ? 'Story · boss only' : `Set 1 · #${s1.num || '—'}${s1.rarity ? ' · ' + RARITY[s1.rarity] : ''}`;
+    const foot = c.story === 'reward' ? `Story reward${rewardCh ? ` · Chapter ${rewardCh.n}` : ''}` : c.story === 'boss' ? 'Story · boss only'
+      : c.skill ? `${c.skill.split(' ')[0]} reward · Level ${c.skill.split(' ')[1]}` : `Set 1 · #${s1.num || '—'}${s1.rarity ? ' · ' + RARITY[s1.rarity] : ''}`;
     return `<div class="cf" style="--frame:${frameOf(c)}"><div class="cf-in">
       <div class="cf-hd">${circle}<div class="cf-tt"><span class="cf-nm${name.length >= 27 ? ' long xxlong' : name.length >= 22 ? ' long xlong' : name.length >= 19 ? ' long' : ''}">${esc(name)}</span><span class="cf-sb">${esc(sub)}</span></div></div>
       ${artBlock(name)}
@@ -2000,8 +2023,9 @@ html, body { touch-action: manipulation; }
       const r = deckR(e.who);
       // a Protect prayer with a recording makes it as it blocks, in place of the synthesized block (reversals keep theirs)
       if (!(c.kind === 'prayer' && AU.clip(e.card, { v: PRAYER_V, pan: e.who === you ? -0.2 : 0.2 }))) sfx(c.kind === 'prayer' ? 'block' : 'reverse', { pan: 0.6 });
-      ring(mid(r), c.kind === 'prayer' ? '#9cc3e6' : '#9fd986', 220, D(700));
-      await stampAt(c.kind === 'prayer' ? 'BLOCKED' : 'REVERSED', r.x + r.w / 2 - 240, r.y + r.h / 2, c.kind === 'prayer' ? '#9cc3e6' : '#9fd986', 46, D(900));
+      const saved = c.effect === 'protectitem';        // Protect Item: the last cards of a deck kept, not a block
+      ring(mid(r), saved ? '#f3d27a' : c.kind === 'prayer' ? '#9cc3e6' : '#9fd986', 220, D(700));
+      await stampAt(saved ? `KEPT ${c.reward_val}` : c.kind === 'prayer' ? 'BLOCKED' : 'REVERSED', r.x + r.w / 2 - 240, r.y + r.h / 2, saved ? '#f3d27a' : c.kind === 'prayer' ? '#9cc3e6' : '#9fd986', 46, D(900));
     }
     async function banner(html, mine, dur) {
       const d = fxAdd('bigban', html, `--c:${mine ? 'var(--gold-hi)' : 'var(--bot-hi)'};--g:${mine ? 'rgba(243,210,122,.6)' : 'rgba(156,195,230,.6)'}`);
@@ -2981,8 +3005,13 @@ html, body { touch-action: manipulation; }
       if (c.heals) bits.push(`heal ${Math.min(c.heals, g.rules.max_lp - p.lp)}`);
       if (c.fetch) bits.push(p.deck.includes(c.fetch) ? `plays ${c.fetch}` : `no ${c.fetch} in your deck`);
       if (c.draws && !c.damage) bits.push(`draw ${c.draws}`);
+      if (c.effect === 'weaken') bits.push('they lose an action');
+      if (c.effect === 'bind') bits.push('no weapon attacks for them next turn');
       return bits.join(', ');
     }
+    if (c.kind === 'hatchet' || c.kind === 'largepouch') return `${gatherWords(a[2])} into play`;
+    if (c.kind === 'attractor') return `${p.ammo.shots} → ${p.ammo.shots + c.reward_val} shots`;
+    if (c.kind === 'lifetransfer') return `Discard ${c.reward_val} from your deck: ${w.kind === 'bow' ? `${p.ammo.shots} → ${p.ammo.shots + 2} shots` : `${p.weapon.dur} → ${p.weapon.dur + 2} durability`}, next hit +2`;
     if (c.kind === 'ability') return d(w.hit + c.damage, 'melee', { ignore_armor: c.ignores_armor, src: 'ability' });
     if (c.kind === 'rapid' || c.kind === 'longrange') {
       const thrown = w.kind === 'thrown';
@@ -3004,6 +3033,13 @@ html, body { touch-action: manipulation; }
     if (c.kind === 'material') return 'Stays in play';
     return '';
   }
+  // "Willow Logs|Willow Logs|Yew Logs" (a Hatchet's or the Large Pouch's choice) -> "2 Willow Logs and a Yew Logs"
+  function gatherWords(t) {
+    const n = {};
+    for (const x of String(t || '').split('|').filter(Boolean)) n[x] = (n[x] || 0) + 1;
+    const parts = Object.entries(n).map(([m, k]) => (k > 1 ? `${k} ${m}${/s$/.test(m) ? '' : 's'}` : m));
+    return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0] || '';
+  }
   function optLabel(g, i, a) {
     const c = a[0] === 'play' ? CARDS[a[1]] : null;
     if (a[0] === 'varrock') return [`Rest in Varrock`, `Discard it: heal ${Math.min(3, g.rules.max_lp - g.players[i].lp, g.players[i].discard.length + 1)}`];
@@ -3018,7 +3054,8 @@ html, body { touch-action: manipulation; }
     if (a[0] === 'swing' || a[0] === 'free_swing') return [`${a[0] === 'free_swing' ? 'Free swing' : 'Swing'} as ${S[a[1]]}`, `${swingDmg(g, i, a).to} to their deck`];
     const verb = { material: 'Play', spell: 'Cast', weapon: 'Equip', thrown: 'Equip', bow: 'Equip', staff: 'Equip', arrows: 'Load',
       ability: 'Use', rapid: 'Fire', longrange: 'Fire', armor: 'Wear', shield: 'Raise', food: 'Eat', buff: 'Pray', quest: 'Start', location: 'Travel to',
-      npc: 'Call', destroy: 'Use', pouch: 'Use', hammer: 'Use', teleport: 'Use', conduit: 'Use', ritual: 'Perform' }[c.kind] || 'Play';
+      npc: 'Call', destroy: 'Use', pouch: 'Use', hammer: 'Use', teleport: 'Use', conduit: 'Use', ritual: 'Perform',
+      largepouch: 'Use', hatchet: 'Use', attractor: 'Use', lifetransfer: 'Cast' }[c.kind] || 'Play';
     const tail = a[2] && c.kind === 'destroy' ? ` on their ${a[2]}` : a[2] && c.kind === 'hammer' ? ` on your ${a[2]}` : '';
     return [`${verb} ${a[1]}${tail}`, playPreview(g, i, a)];
   }
@@ -3027,7 +3064,9 @@ html, body { touch-action: manipulation; }
     const p = g.players[i];
     const w = p.weapon_card();
     if (g.active !== i) return 'Wait for your turn.';
+    if (c.effect === 'protectitem') return 'It plays itself when damage would empty your deck.';
     if (c.kind === 'prayer' || c.kind === 'reversal') return 'Their turn only: play it in answer to an attack.';
+    if (p.bound_now && ['ability', 'rapid', 'longrange'].includes(c.kind)) return 'You’re bound: no weapon attacks this turn.';
     if (g.turn === 0 && ['spell', 'ability', 'rapid', 'longrange'].includes(c.kind)) return 'No attacks on the very first turn.';
     if (c.req.length && !p.meets(c.req, c.kind === 'staff')) return `Needs ${reqText(c)} in play.`;
     if (c.fam_req.length) return `Needs ${reqText(c)}.`;
@@ -3039,6 +3078,10 @@ html, body { touch-action: manipulation; }
     if (c.kind === 'npc') return 'Nothing in your discard it can recover.';
     if (c.kind === 'conduit') return 'Needs a summon in your discard pile whose materials you have in play.';
     if (c.kind === 'ritual') return 'No Ectoplasm or summon left in your deck.';
+    if (c.kind === 'hatchet') return 'No logs left in your deck.';
+    if (c.kind === 'largepouch') return 'No Air, Water, Earth or Fire Runes left in your deck.';
+    if (c.kind === 'attractor') return 'Needs a bow with shots left.';
+    if (c.kind === 'lifetransfer') return w ? (p.lp <= c.reward_val ? 'Your deck is too small to pay for it.' : 'Your weapon has nothing left to feed.') : 'Needs a weapon equipped.';
     if (c.kind === 'destroy') return c.needs_melee_weapon && !(w && w.kind === 'weapon') ? 'Needs a Melee weapon equipped.' : "There's nothing of theirs to destroy.";
     if (c.kind === 'location') return 'Already in play.';
     if (c.kind === 'hammer') return 'Needs a weapon with durability (not a Legendary) or a shield.';
@@ -3101,8 +3144,9 @@ html, body { touch-action: manipulation; }
     let prayer = emptySlot('prayer'), ppips = '<div class="pp"></div>';
     if (p.buff) {
       const b = CARDS[p.buff];
-      const key = b.effect === 'smite' ? '+' + b.bonus : b.effect === 'redemption' ? '♥' : '+' + b.bonus;
-      prayer = mini(p.buff, { key, foot: b.prayer && S[b.prayer] ? `${styleIcon(b.prayer)}${S[b.prayer]}` : esc(b.effect || 'Prayer'), style: 'border-radius:30px 30px 7px 7px' })
+      const key = b.effect === 'smite' ? '+' + b.bonus : b.effect === 'redemption' ? '♥' : b.effect === 'steelskin' ? '−2' : '+' + b.bonus;
+      const foot = b.effect === 'steelskin' ? 'Damage taken' : b.prayer && S[b.prayer] ? `${styleIcon(b.prayer)}${S[b.prayer]}` : esc(b.effect || 'Prayer');
+      prayer = mini(p.buff, { key, foot, style: 'border-radius:30px 30px 7px 7px' })
         .replace('class="mc-in"', 'class="mc-in" style="border-radius:26px 26px 4px 4px"').replace('class="mc-nm"', 'class="mc-nm" style="text-align:center;padding:9px 8px 4px;font-size:9.5px"');
       ppips = b.duration ? pips(p.buff_left, b.duration, 'round') : '<div class="pp"><span class="inf">∞</span></div>';
     }
@@ -3150,6 +3194,12 @@ html, body { touch-action: manipulation; }
     if (p.longrange) fx.push(`<span class="fx-b">${styleIcon('melee')}Longrange −2</span>`);
     if (p.free_swing_ready) fx.push('<span class="fx-b">Free swing</span>');
     if (p.lost_actions) fx.push('<span class="fx-b" style="border-color:var(--hurt)">Next turn: 1 action</span>');
+    // the skill exclusives (2026-11-29)
+    if (p.bound) fx.push('<span class="fx-b" style="border-color:var(--hurt)">Next turn: bound</span>');
+    if (p.bound_now) fx.push('<span class="fx-b" style="border-color:var(--hurt)">Bound: no weapon attacks</span>');
+    if (p.lt_bonus) fx.push(`<span class="fx-b">${styleIcon('necrotic')}Next hit +${p.lt_bonus}</span>`);
+    if (p.pie_turns) fx.push(`<span class="fx-b">${ART['Wild Pie'] ? `<img src="${ART['Wild Pie'].src}" alt="">` : ''}${styleIcon('ranged')}Next shot +2</span>`);
+    if (p.cake_left) fx.push(`<span class="fx-b">${ART.Cake ? `<img src="${ART.Cake.src}" alt="">` : ''}Cake: heal ${p.cake_heal} × ${p.cake_left}</span>`);
     return `<div class="energy" data-at="${i}:energy">
       <div class="lbl">Special</div>
       <div style="display:flex;align-items:center;gap:10px"><div style="display:flex;gap:4px" aria-label="Special energy ${p.energy} of ${g.rules.max_energy}">${Array.from({ length: g.rules.max_energy }, (_, k) => `<span class="${k < p.energy ? 'seg1' : 'seg0'}"></span>`).join('')}</div><b style="font-family:var(--display);font-size:20px;color:#9fd986">${p.energy}</b></div>
@@ -3943,6 +3993,7 @@ html, body { touch-action: manipulation; }
   function profileSwapped() {
     if (!Array.isArray(profile.decks) || !profile.decks.length || !profile.coll) Object.assign(profile, starterState(), { gifts: [...RSTCGPacks.GIFTS] });
     if (giveStarters()) saveProfile();               // progress from before a starter deck was added
+    skillsCatchUp();                                 // a level reward added after the level was reached
     pickedDeck();
     if (ui.deckSel && !myDeck(ui.deckSel)) ui.deckSel = profile.decks[0].id;
     ui.confirmDel = false; ui.renaming = false;
@@ -4262,6 +4313,7 @@ html, body { touch-action: manipulation; }
     const was = JSON.stringify([profile.gp, profile.coll, profile.packs]);
     profile.gp = k.bank.gp + owed; profile.coll = { ...k.bank.coll }; profile.packs = k.bank.packs;
     for (const key of k.story || []) { const c = RSTCGPacks.STORY_REWARDS[key]; if (c && !(k.bank.coll[c] > 0)) profile.coll[c] = 1; }   // a story reward not sent yet
+    for (const key of k.skill || []) { const c = SK.cardOf(key); if (c && !(k.bank.coll[c] > 0)) profile.coll[c] = 1; }          // a skill card not sent yet
     if (k.bank.free) profile.tutorialPack = true;
     store.set(PROFILE, profile);                 // not saveProfile(): the bank's numbers don't go in the cloud save
     if (!quiet && was !== JSON.stringify([profile.gp, profile.coll, profile.packs])
@@ -5415,8 +5467,8 @@ html, body { touch-action: manipulation; }
   //   - as each move settles, your gains rise off the card that earned them (XP drops, Settings can hide them) and a
   //     new level shows its notice and plays its skill's jingle, the rest of the game ducked under it, never cut short;
   //   - when the duel ends (won, lost, conceded, out of time) its XP joins your skills (skillsCommit) and the levels'
-  //     rewards are given: GP at once (through the bank on a banked device), free packs to open on the Packs screen,
-  //     the cards and icons "coming soon". Only your own XP is ever shown. The tutorial gives none.
+  //     rewards are given: GP and the level 50 and 80 cards at once (through the bank on a banked device), free packs
+  //     to open on the Packs screen, the icons "coming soon". Only your own XP is ever shown. The tutorial gives none.
   // profile.skills = { xp: { Attack: 1234 }, got: ['Attack:10', 'Attack:40:1'], opened: ['Attack:40:1'] }
   // (got: rewards given, by the bank's keys; opened: free packs opened). Old profiles start at level 1.
   // =====================================================================================
@@ -5440,7 +5492,7 @@ html, body { touch-action: manipulation; }
     return src ? `<img src="${src}" alt="" style="width:${px}px;height:${px}px;object-fit:contain;flex:none">`
       : `<span style="display:inline-flex;align-items:center;justify-content:center;width:${px}px;height:${px}px;flex:none;border-radius:50%;background:#1a1410;border:2px solid ${SKILL_COL[s]};color:${SKILL_COL[s]};font-family:var(--display);font-weight:700;font-size:${Math.round(px * 0.5)}px">${s[0]}</span>`;
   }
-  const rewardWords = (L) => { const r = SK.REWARDS[L]; return !r ? '' : r.gp ? `${r.gp.toLocaleString()} GP` : r.packs ? (r.packs === 1 ? 'A free pack' : `${r.packs} free packs`) : r.card ? 'An exclusive card (coming soon)' : 'A skillcape player icon (coming soon)'; };
+  const rewardWords = (L, s) => { const r = SK.REWARDS[L]; return !r ? '' : r.gp ? `${r.gp.toLocaleString()} GP` : r.packs ? (r.packs === 1 ? 'A free pack' : `${r.packs} free packs`) : r.card ? (s ? SK.CARD_REWARDS[s][L] : 'An exclusive card') : 'A skillcape player icon (coming soon)'; };
 
   // ---------- during a duel ----------
   // ui.xpLive: this duel's XP so far ({ skill: xp }), as the settled moves have shown it. ui.xpBase: your skills'
@@ -5506,7 +5558,7 @@ html, body { touch-action: manipulation; }
         if (lvq.queue.some((x) => x.skill === q.skill && x.level > q.level)) continue;   // a later level in the same skill: show that one
         const box = fxAdd('lvup', `<div class="lvin">${skillIcon(q.skill, 84)}<div style="display:flex;flex-direction:column;gap:6px">
           <span class="lvh">Level up!</span><span class="lvt">Your ${q.skill} level is now <b>${q.level}</b>.</span>
-          ${SK.REWARDS[q.level] ? `<span class="lvr">Reward: ${esc(rewardWords(q.level))}, after the duel</span>` : ''}</div></div>`);
+          ${SK.REWARDS[q.level] ? `<span class="lvr">Reward: ${esc(rewardWords(q.level, q.skill))}, after the duel</span>` : ''}</div></div>`);
         box.dataset.skill = q.skill; box.dataset.level = q.level;
         box.setAttribute('role', 'status');
         const t0 = Date.now();
@@ -5535,18 +5587,37 @@ html, body { touch-action: manipulation; }
       d.xp[s] = after;
       gains.push({ skill: s, xp: x, from: SK.levelOf(before), to: SK.levelOf(after) });
       for (const L of SK.rewardsBetween(before, after)) {
-        rewards.push({ skill: s, level: L, words: rewardWords(L) });
+        rewards.push({ skill: s, level: L, words: rewardWords(L, s), card: SK.REWARDS[L].card ? SK.CARD_REWARDS[s][L] : null });
         for (const key of SK.rewardKeys(s, L)) if (!d.got.includes(key)) { d.got.push(key); fresh.push(key); }
       }
     }
-    const gpKeys = fresh.filter((k) => SK.gpOf(k));
-    gp = gpKeys.reduce((t, k) => t + SK.gpOf(k), 0);
-    if (gpKeys.length) {
-      if (banked()) bankSkill(gpKeys);                  // the bank pays it (shown at once, sent when it can be)
-      else profile.gp += gp;
-    }
+    gp = skillsGive(fresh);
     saveProfile();
     return { gains, rewards, gp };
+  }
+
+  // A level's GP and cards: through the bank on a banked device (shown at once, sent when it can be), else here.
+  // Returns the GP given. (Free packs wait on the Packs screen.)
+  function skillsGive(keys) {
+    const paid = keys.filter((k) => SK.gpOf(k) || SK.cardOf(k));
+    const gp = paid.reduce((t, k) => t + SK.gpOf(k), 0);
+    if (!paid.length) return 0;
+    if (banked()) bankSkill(paid);
+    else {
+      profile.gp += gp;
+      for (const k of paid) { const c = SK.cardOf(k); if (c && !(profile.coll[c] > 0)) profile.coll[c] = 1; }
+    }
+    return gp;
+  }
+  // Rewards added after a player had already reached their level (the exclusive cards, 2026-11-29: "coming soon" until
+  // then) are given once, the next time the page starts
+  function skillsCatchUp() {
+    const d = skillsData();
+    const owed = SK.owedKeys(d.xp, d.got);
+    if (!owed.length) return;
+    d.got.push(...owed);
+    skillsGive(owed);
+    saveProfile();
   }
 
   // ---------- the Skills screen (off the main menu): RuneScape's stats panel ----------
@@ -5565,7 +5636,7 @@ html, body { touch-action: manipulation; }
         <div style="display:flex;align-items:center;gap:${big ? 16 : 12}px">${skillIcon(s, big ? 72 : 56)}<span class="skl"><b>${p.level}</b><span>/ 99</span></span></div>
         <div class="skbar" aria-hidden="true"><i style="width:${(p.frac * 100).toFixed(1)}%"></i></div>
         <span class="skx">${xp.toLocaleString()} XP${p.level < 99 ? `<br>${(p.need - p.into).toLocaleString()} to level ${p.level + 1}` : '<br>Maxed'}</span>
-        ${next ? `<span class="skr">Level ${next}: ${esc(rewardWords(next))}</span>` : '<span class="skr">Every reward earned</span>'}
+        ${next ? `<span class="skr">Level ${next}: ${esc(rewardWords(next, s))}</span>` : '<span class="skr">Every reward earned</span>'}
       </div>`;
     }).join('');
     const totalXP = SK.SKILLS.reduce((t, s) => t + skillXP(s), 0);
@@ -5589,10 +5660,12 @@ html, body { touch-action: manipulation; }
       <b class="rxx">+${g.xp.toLocaleString()}</b><span class="rxl${g.to > g.from ? ' up' : ''}">${g.to > g.from ? `Lv ${g.from} → <b>${g.to}</b>` : `Lv ${g.to}`}</span></div>`).join('');
     const left = `<div class="rxpanel" style="left:70px;top:110px"><span class="lbl">XP this duel</span>${rows}</div>`;
     if (!k.rewards.length) return left;
-    const got = k.rewards.map((w) => `<div class="rxrow">${skillIcon(w.skill, 34)}<span class="rxn">${w.skill} ${w.level}</span><span class="rxw">${esc(w.words)}</span></div>`).join('');
+    const got = k.rewards.map((w) => `<div class="rxrow"${w.card ? ` data-zoom="${esc(w.card)}"` : ''}>${skillIcon(w.skill, 34)}<span class="rxn">${w.skill} ${w.level}</span><span class="rxw">${esc(w.words)}</span></div>`).join('');
     const packs = k.rewards.some((w) => SK.REWARDS[w.level].packs);
+    const cards = k.rewards.some((w) => w.card);
     return `${left}<div class="rxpanel gold" style="right:70px;top:110px"><span class="lbl" style="color:var(--gold-hi)">Level rewards</span>${got}
-      ${packs ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">Free packs wait on the Packs screen.</span>' : ''}</div>`;
+      ${packs ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">Free packs wait on the Packs screen.</span>' : ''}
+      ${cards ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">A new card for your collection. Only skills give it.</span>' : ''}</div>`;
   }
 
   function finishDuel(g, conceded = false) {
@@ -5760,10 +5833,10 @@ html, body { touch-action: manipulation; }
   // =====================================================================================
   const RAR = { C: { name: 'Common', col: '#c9c2b2' }, U: { name: 'Uncommon', col: '#5fb0e0' }, R: { name: 'Rare', col: '#b77cf0' }, L: { name: 'Legendary', col: '#ff9d2e' } };
   const rarityOf = DRULES.rarityOf;
-  const POOL = Object.keys(CARDS).filter((n) => (SET1[n] || CARDS[n].story === 'reward') && CARDS[n].kind !== 'cape' && !/\(cut/.test(n))
+  const POOL = Object.keys(CARDS).filter((n) => (SET1[n] || CARDS[n].story === 'reward' || CARDS[n].skill) && CARDS[n].kind !== 'cape' && !/\(cut/.test(n))
     .sort((a, b) => ((SET1[a] || {}).num || 'zz').localeCompare((SET1[b] || {}).num || 'zz'));          // every card you can own, in set order (story rewards last)
   const PACK_POOL = { C: [], U: [], R: [], L: [] };
-  for (const n of POOL) if (!isBasic(n) && !CARDS[n].story) PACK_POOL[rarityOf(n)].push(n);
+  for (const n of POOL) if (!isBasic(n) && !CARDS[n].story && !CARDS[n].skill) PACK_POOL[rarityOf(n)].push(n);
   const PACKS = window.RSTCGPacks.make(CARDS, SET1, DECKS.map((d) => ({ group: d.group, name: d.name, cards: d.cards, capes: d.capes })));
   const LEGEND_ODDS = window.RSTCGPacks.LEGEND_ODDS;
   const PACK_SLOTS = window.RSTCGPacks.SLOTS;   // 6 cards: 3 Common, 2 Uncommon, 1 Rare (sometimes Legendary): packs.js, as the server rolls them
@@ -5800,6 +5873,7 @@ html, body { touch-action: manipulation; }
   }
   ensureCollection();
   if (giveStarters()) saveProfile();
+  skillsCatchUp();
   const myDeck = (id) => profile.decks.find((d) => d.id === id);
   const collected = () => POOL.filter((n) => owned(n) > 0).length;
   // Deck rules (deckrules.js): exactly 60, at most 4 of a card (basic materials excepted), at most 1 Legendary,
@@ -5923,8 +5997,8 @@ html, body { touch-action: manipulation; }
   }
 
   // ---------- Deck editor ----------
-  const TYPES = { all: ['All', null], weapons: ['Weapons', ['weapon', 'bow', 'staff', 'thrown', 'arrows', 'hammer']], spells: ['Spells & abilities', ['spell', 'ability', 'rapid', 'longrange', 'destroy']],
-    materials: ['Materials', ['material', 'pouch']], armor: ['Armor & shields', ['armor', 'shield']], prayers: ['Prayers & reactions', ['buff', 'prayer', 'reversal']],
+  const TYPES = { all: ['All', null], weapons: ['Weapons', ['weapon', 'bow', 'staff', 'thrown', 'arrows', 'hammer', 'attractor']], spells: ['Spells & abilities', ['spell', 'ability', 'rapid', 'longrange', 'destroy', 'lifetransfer']],
+    materials: ['Materials', ['material', 'pouch', 'largepouch', 'hatchet']], armor: ['Armor & shields', ['armor', 'shield']], prayers: ['Prayers & reactions', ['buff', 'prayer', 'reversal']],
     food: ['Food', ['food']], npcs: ['NPCs', ['npc']], locations: ['Locations', ['location', 'teleport']], quests: ['Quests', ['quest']] };
   const PER_PAGE = 12;
   function openEditor(id) {
@@ -6440,7 +6514,9 @@ html, body { touch-action: manipulation; }
       case 'armor': return 'armor';
       case 'arrows': return 'ammo';
       case 'buff': return 'prayer';
-      case 'material': case 'pouch': return 'mats';
+      case 'material': case 'pouch': case 'hatchet': case 'largepouch': return 'mats';
+      case 'attractor': return 'ammo';               // more shots for your arrows
+      case 'lifetransfer': return 'weapon';          // it feeds your weapon
       case 'conduit': return 'weapon';               // it fills your Weapon slot
       case 'ritual': return a[2] && CARDS[a[2]].kind === 'material' ? 'mats' : null;
       case 'quest': return 'quest';

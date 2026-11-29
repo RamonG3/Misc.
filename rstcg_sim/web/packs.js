@@ -9,7 +9,8 @@
  *   P.gift(name)            the cards a starter deck added later gives a player who began before it (GIFTS)
  *   P.plausible(p)          could honest play have made this progress? -> { ok, why, gp, coll, packs }
  *                           (the numbers cleaned: only real cards, whole numbers, nothing below zero). Skill level
- *                           rewards (p.skills.xp, skills.js) count: their GP and their free packs (2026-11-29)
+ *                           rewards (p.skills.xp, skills.js) count: their GP, their free packs, and the level 50 and
+ *                           80 exclusive cards (one copy each, like a story reward; never in packs)
  *   PACK_COST, PAY, SLOTS, LEGEND_ODDS
  *   STORY_REWARDS          { 'ch1:A': card }: the card each Story Mode road gives, once (STORY_BRIEF.md). They're never
  *                          in packs; a collection may hold each once a profile's story.claimed says it was given
@@ -34,7 +35,7 @@
 
   function make(CARDS, set1, decks, skills) {
     const rarityOf = (n) => (set1[n] ? set1[n].rarity : 'C');
-    const isBasic = (n) => !!CARDS[n] && CARDS[n].kind === 'material' && (!set1[n] || set1[n].rarity === 'C');
+    const isBasic = (n) => !!CARDS[n] && CARDS[n].kind === 'material' && !CARDS[n].skill && (!set1[n] || set1[n].rarity === 'C');
     const POOL = Object.keys(CARDS).filter((n) => set1[n] && CARDS[n].kind !== 'cape' && !/\(cut/.test(n)).sort();
     const inPool = new Set(POOL);
     const BY_RARITY = { C: [], U: [], R: [], L: [] };
@@ -69,17 +70,11 @@
       const given = {}, story = [];                 // Story Mode rewards this profile says it was given
       const claimed = p.story && p.story.claimed && typeof p.story.claimed === 'object' ? p.story.claimed : {};
       for (const [key, card] of Object.entries(claimed)) if (STORY_REWARDS[key] === card) { given[card] = (given[card] || 0) + 1; story.push(key); }
-      for (const [n, k] of Object.entries(p.coll && typeof p.coll === 'object' ? p.coll : {})) {
-        if (inPool.has(n) && !isBasic(n) && whole(k)) coll[n] = whole(k);
-        else if (given[n] && whole(k)) coll[n] = Math.min(whole(k), given[n]);
-      }
-      const gp = whole(p.gp), packs = whole(p.packs), on = p.online && typeof p.online === 'object' ? p.online : {};
-      const duels = whole(p.wins) + whole(p.losses) + whole(on.wins) + whole(on.losses);
-      let extra = 0;
-      for (const [n, k] of Object.entries(coll)) if (inPool.has(n)) extra += Math.max(0, k - (START[n] || 0));
-      const why = [];
-      // skill levels (skills.js, SKILLS_BRIEF.md): their GP and free packs, if the XP could have come from these duels
+      // skill levels (skills.js, SKILLS_BRIEF.md): their GP, free packs and cards, if the XP could have come from the duels
       const SK = skills || root.RSTCGSkills || (typeof require === 'function' ? (() => { try { return require('./skills.js'); } catch (e) { return null; } })() : null);
+      const on = p.online && typeof p.online === 'object' ? p.online : {};
+      const duels = whole(p.wins) + whole(p.losses) + whole(on.wins) + whole(on.losses);
+      const why = [];
       let rewardGP = 0, rewardPacks = 0;
       const xp = p.skills && typeof p.skills === 'object' && p.skills.xp && typeof p.skills.xp === 'object' ? p.skills.xp : {};
       if (SK) {
@@ -87,8 +82,19 @@
         let total = 0;
         for (const s of SK.SKILLS) { clean[s] = whole(xp[s]); total += clean[s]; }
         if (total > SK.DUEL_MAX * duels + SK.DUEL_MAX) why.push(`${total} XP from ${duels} duels`);
-        else { const a = SK.allowed(clean); rewardGP = a.gp; rewardPacks = a.packs; }
+        else {
+          const a = SK.allowed(clean);
+          rewardGP = a.gp; rewardPacks = a.packs;
+          for (const card of Object.keys(a.cards || {})) given[card] = (given[card] || 0) + 1;
+        }
       }
+      for (const [n, k] of Object.entries(p.coll && typeof p.coll === 'object' ? p.coll : {})) {
+        if (inPool.has(n) && !isBasic(n) && whole(k)) coll[n] = whole(k);
+        else if (given[n] && whole(k)) coll[n] = Math.min(whole(k), given[n]);
+      }
+      const gp = whole(p.gp), packs = whole(p.packs);
+      let extra = 0;
+      for (const [n, k] of Object.entries(coll)) if (inPool.has(n)) extra += Math.max(0, k - (START[n] || 0));
       if (extra > SLOTS.length * packs) why.push(`${extra} cards beyond the starter decks from ${packs} packs`);
       if (gp + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP and ${packs} packs from ${duels} duels`);
       return { ok: !why.length, why: why.join('; '), gp, coll, packs, story: story.filter((k) => coll[STORY_REWARDS[k]]) };

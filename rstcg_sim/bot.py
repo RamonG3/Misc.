@@ -4,6 +4,7 @@ It plays reasonably, not well. That's on purpose for balance testing: if a
 deck only wins in the hands of a genius, the simulator shouldn't say it's fine.
 """
 import random
+from collections import Counter
 
 from cards import CARDS
 from engine import ELEMENTAL
@@ -209,6 +210,9 @@ class HeuristicBot:
         k = c.kind
         need = self.need[i]
         threat, threat_style = self.incoming(g, i)
+        ex = self.exclusive_score(g, i, c, target)
+        if ex is not None:
+            return ex
 
         if k == "material":
             parts = c.combo or (name,)
@@ -439,6 +443,9 @@ class HeuristicBot:
             return 1.0 + (1.0 if p.lp < o.lp else 0.0)
         if name == "Grand Exchange":
             return 2.5
+        if name == "Blast Furnace":        # a free bar a turn, for whoever plays bars
+            bars = lambda j: sum(n for m, n in g.players[j].decklist.items() if CARDS[m].mat == "bar")
+            return 0.12 * (bars(i) - bars(1 - i))
         if name == "City of Um":       # Necrotic +2, summons +1 durability: for whoever has them
             def worth(j):
                 q = g.players[j]
@@ -580,6 +587,48 @@ class HeuristicBot:
         if w.legendary and o.shield and not o.shield.get("virtual"):
             soaked += o.shield["soak"]
         return to_lp + 0.45 * soaked - cost * amount
+
+    def exclusive_score(self, g, i, c, target):
+        """The skill level exclusives (2026-11-29; exclusives.py's bot, where their numbers were measured)."""
+        p, o = g.players[i], g.opp(i)
+        k, e = c.kind, c.effect
+        if k == "attractor":
+            w = p.weapon_card()
+            return c.reward_val * (w.hit + p.ammo["bonus"]) * FUTURE + 0.5
+        if k in ("hatchet", "largepouch"):
+            v, extra = 0.0, Counter()
+            for m in target.split("|"):
+                v += 1.2 + (2.5 if p.count(m, real=True) + extra[m] < self.need[i].get(m, 0) else 0.0)
+                extra[m] += 1
+            if p.deck_life:
+                v -= 0.4 * c.reward_val            # they leave your deck: your life
+            return v
+        if k == "lifetransfer":
+            w = p.weapon_card()
+            hit = (w.hit + (p.ammo["bonus"] if w.kind == "bow" else 0)) * w.hits
+            return 2 * hit * FUTURE + 2 * 0.8 - c.reward_val * (0.4 + (1.5 if p.lp <= 12 else 0.0))
+        if e == "weaken":
+            return 3.0 + (self.hit_value(g, i, c.damage, "magic") if c.damage else 0.0)
+        if e == "bind":
+            dmg = self.hit_value(g, i, c.damage, "magic") if c.damage else 0.0
+            w = o.weapon_card()
+            if not w:
+                return 0.5 + dmg
+            loaded = (w.kind == "bow" and o.ammo) or (w.kind != "bow" and o.weapon.get("dur"))
+            return dmg + (0.8 * (w.hit + (o.ammo["bonus"] if w.kind == "bow" and o.ammo else 0)) * w.hits if loaded else 0.5)
+        if e == "steelskin":
+            return -5.0 if g.no_prayers() else 4.5 if not p.buff else 1.0
+        if e == "cake":
+            missing = g.rules["max_lp"] - p.lp
+            urgency = 1.2 if p.lp <= 15 else 0.8 if p.lp <= 30 else 0.3
+            return min(c.heal + c.reward_val * c.duration, missing, len(p.discard)) * urgency * 0.85
+        if e == "wildpie":
+            missing = g.rules["max_lp"] - p.lp
+            eff = min(c.heal, missing, len(p.discard) if p.deck_life else missing)
+            urgency = 1.2 if p.lp <= 15 else 0.8 if p.lp <= 30 else 0.3
+            w = p.weapon_card()
+            return eff * urgency - (c.heal - eff) * 0.3 + (1.5 if w and w.style == "ranged" else 0.0)
+        return None
 
     def react(self, g, j, amount, style, src, opts):
         """Block or reverse an incoming attack? Worth it if it saves (or deals) enough."""
