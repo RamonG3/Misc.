@@ -209,6 +209,7 @@ python simulate.py 300                    # Python simulator, starter decks
 - **Never judge a picture by its size on disk.** Image files copied to Ramon's PC through Claude gain a provenance tag of about 6 KB (MP3 files too; `.ogg` and text don't). Go by pixels (`is_pixel_icon` in `print/build_pnp.py`), and make MP3s on the PC (`arena_sounds.py`) instead of copying them there.
 - **After regenerating `arena_assets.js`, compare it with the one before, entry by entry.** The PC's print script and the shipped art have drifted apart before.
 - **The page asks the server which ways to sign in are on at most once a minute** (`ON.ways()`), so a test that switches them needs a fresh page.
+- **Sending a file to the PC twice from the same staging path can deliver the first copy** (2026-11-29: a dozen files landed a version behind). Stage each round of copies under a fresh folder, and compare checksums on both sides afterwards.
 - **Copy a file to the PC only after the command that writes it has finished.** Sent in the same step, the copy can win the race and deliver the old file.
 - **Resuming a bot duel replays your choices silently, then the board catches up with one burst** of the usual animations and effects. That is how it has always been; don't mistake it for moves being played again.
 
