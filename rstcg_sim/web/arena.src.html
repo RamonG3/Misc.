@@ -3145,7 +3145,7 @@ html, body { touch-action: manipulation; }
     if (p.buff) {
       const b = CARDS[p.buff];
       const key = b.effect === 'smite' ? '+' + b.bonus : b.effect === 'redemption' ? '♥' : b.effect === 'steelskin' ? '−2' : '+' + b.bonus;
-      const foot = b.effect === 'steelskin' ? 'Damage taken' : b.prayer && S[b.prayer] ? `${styleIcon(b.prayer)}${S[b.prayer]}` : esc(b.effect || 'Prayer');
+      const foot = b.effect === 'steelskin' ? 'Any style' : b.prayer && S[b.prayer] ? `${styleIcon(b.prayer)}${S[b.prayer]}` : esc(b.effect || 'Prayer');
       prayer = mini(p.buff, { key, foot, style: 'border-radius:30px 30px 7px 7px' })
         .replace('class="mc-in"', 'class="mc-in" style="border-radius:26px 26px 4px 4px"').replace('class="mc-nm"', 'class="mc-nm" style="text-align:center;padding:9px 8px 4px;font-size:9.5px"');
       ppips = b.duration ? pips(p.buff_left, b.duration, 'round') : '<div class="pp"><span class="inf">∞</span></div>';
