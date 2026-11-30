@@ -124,7 +124,7 @@
     corpse: { name: 'Crawling Corpse', speaker: 'corpse', deckName: 'Crawling Corpse', level: 'hard',
       cry: { who: 'corpse', t: 'The corpse lunges.', act: true },
       lose: { t: 'The corpse drags itself back into the dark.' } },
-    dragith: { name: 'Dragith Nurn', speaker: 'dragith', deckName: 'Dragith Nurn', level: 'hard', boss: true, location: 'Falador Tunnels',
+    dragith: { name: 'Dragith Nurn', speaker: 'dragith', deckName: 'Dragith Nurn', level: 'hard', boss: true, location: "Dragith's Lair",
       cry: { who: 'dragith', t: 'Rise, and serve!' },
       lines: {
         start: [{ who: 'dragith', t: 'Your bones will carry my books for a thousand years.' }],

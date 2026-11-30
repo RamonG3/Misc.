@@ -355,10 +355,11 @@ _ALL = [
     Card("Cabbage Armor", "armor", "ranged", fam_req=(("log", 3),), armor=(("melee", -3), ("ranged", -3), ("magic", 0)),
          story="reward"),                                 # road B, Melzar's gift
     # Boss-only: Dragith Nurn (necromancy, a preview of Set 2) and Melzar the Mad (everything costs Cabbages)
-    Card("Falador Tunnels", "location", story="boss"),    # Dragith's fight, locked in play: Magic damage +2, Ranged -2
+    Card("Falador Tunnels", "location", story="boss"),    # Dragith's fight until 2026-11-30: Magic +2, Ranged -2. Kept so a duel saved then resumes
     Card("Hidden Prison", "location", story="boss"),      # Melzar's fight, locked in play: no prayers of any kind (food is fine)
-    Card("Necrotic Bolt", "spell", "magic", req=(("Death Rune", 2),), damage=9, story="boss"),
-    Card("Soul Siphon", "spell", "magic", req=(("Blood Rune", 1), ("Death Rune", 2)), damage=12, heals=6, story="boss"),
+    # Dragith Nurn, reworked 2026-11-30 (DRAGITH_REWORK.md): a Necrotic spell caster. Necrotic Bolt retired (Finger of Death is that card now).
+    Card("Dragith's Lair", "location", "necrotic", story="boss"),   # his fight, locked in play: Necrotic damage +2
+    Card("Soul Siphon", "spell", "necrotic", req=(("Flesh Rune", 1), ("Spirit Rune", 2)), damage=8, heals=4, story="boss"),   # was Magic, 12 / heal 6
     Card("Raise Dead", "npc", recovers=("spell", "staff", "weapon"), story="boss"),   # brings his spells and staves back
     Card("Cabbage", "material", mat="cabbage", story="boss"),   # Melzar's only material: no skill cape counts it
     Card("Cabbage Mace", "weapon", "melee", req=(("Cabbage", 2),), hit=8, durability=3, wclass="mace", story="boss"),
@@ -755,11 +756,11 @@ STORY_DECKS = {
         "Mithril Scimitar": 2, "Slash": 3, "Stab": 2, "Wooden Shield": 3, "Shrimp": 2, "Lobster": 2, "Sharp Eye": 2,
         "Burst of Strength": 1, "Vanaka": 2, "Ricochet": 1, "Parry": 1,
     },
-    "Dragith Nurn": {   # boss: necromancy Magic (Necrotic Bolt, Soul Siphon, Raise Dead); Falador Tunnels locked in play
-        "Death Rune": 10, "Blood Rune": 4, "Chaos Rune": 4, "Fire Rune": 6, "Air Rune": 3,
-        "Necrotic Bolt": 4, "Soul Siphon": 4, "Raise Dead": 2, "Fire Bolt": 3, "Fire Blast": 2, "Fire Wave": 2,
-        "Augury": 1, "Mystic Will": 2, "Infinity Top": 1, "Mystic Robe Top": 1, "Kiteshield": 3, "Protect from Melee": 1,
-        "Protect from Magic": 2, "Mirror Shield": 2, "Shark": 2, "Lobster": 1,
+    "Dragith Nurn": {   # boss: Necrotic spells, Soul Siphon heals him, Raise Dead brings spells back; Dragith's Lair locked in play (2026-11-30)
+        "Spirit Rune": 14, "Bone Rune": 5, "Flesh Rune": 4, "Miasma Rune": 2,
+        "Touch of Death": 4, "Finger of Death": 4, "Spectral Scythe": 4, "Death Skulls": 2, "Soul Siphon": 2, "Raise Dead": 2,
+        "Accelerated Decay": 3, "Rune Pouch": 3, "Archmage Sedridor": 1,
+        "Bone Shield": 3, "Kiteshield": 2, "Master Deathdealer Robe": 2, "Protect from Melee": 1, "Shark": 2,
     },
     "Melzar the Mad": {   # boss: all three styles, all paid in Cabbages; Hidden Prison locked in play (no prayers)
         "Cabbage": 24, "Cabbage Mace": 4, "Cabbage Seeds": 4, "Cabbages!": 4, "Crush": 2, "Rapid": 2,
@@ -811,10 +812,10 @@ STORY_CAPES = {"Bandit": ["Attack Cape"], "Highwayman": ["Ranged Cape"], "Goblin
                "Skeleton": ["Attack Cape"], "Dark Wizard": ["Magic Cape"], "Delrith": ["Magic Cape"],
                "Count Draynor": ["Attack Cape"], "Zamorak Cultist": ["Magic Cape"], "Zombie Knight": ["Defence Cape"],
                "Crawling Corpse": ["Attack Cape"], "Kinshra Scout": ["Ranged Cape"], "Shadow": ["Ranged Cape"],
-               "Dragith Nurn": ["Magic Cape"], "Melzar the Mad": ["Magic Cape"],
+               "Dragith Nurn": ["Necromancy Cape"], "Melzar the Mad": ["Magic Cape"],
                "Black Knight": ["Attack Cape"], "Black Knight Peon": ["Prayer Cape"], "Kinshra Honour Guard": ["Defence Cape"],
                "Berrick and Dorran": ["Cooking Cape"], "Kinshra Blacksmith": ["Smithing Cape"], "Lord Daquarius": ["Attack Cape"]}
 STORY_LOCATIONS = {"Delrith": "Draynor Manor", "Count Draynor": "Moonlit Circle",
-                   "Dragith Nurn": "Falador Tunnels", "Melzar the Mad": "Hidden Prison",
+                   "Dragith Nurn": "Dragith's Lair", "Melzar the Mad": "Hidden Prison",
                    "Lord Daquarius": "The Kinshra Hall"}   # locked in play for these fights
 check_decks(STORY_DECKS)

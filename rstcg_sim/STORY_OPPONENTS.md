@@ -48,6 +48,7 @@ Decks in `STORY_DECKS` (cards.py), levels and lines in `OPP` (story.js). Same ta
 | Duel 2, road A | Zombie Knight (Mithril melee, armour, Kiteshields; Defence Cape) | Goblin | 62% | 62 / 49 / 75 |
 | Duel 3, road A | Crawling Corpse (Mithril maces, Fire Bolts and Blasts) | Champion | 53% | 47 / 62 / 52 |
 | Boss, road A | Dragith Nurn (Necrotic Bolt, Soul Siphon, Raise Dead; Falador Tunnels) | Champion | 37% | 31 / 14 / 65 |
+| Boss, road A, **since 2026-11-30** | Dragith Nurn reworked: Necrotic spells, Soul Siphon (Necrotic, heals), Raise Dead; Dragith's Lair; Necromancy Cape | Champion | 31% (four starters) | 25 / 25 / 35 / 41 (+ Necromancy) |
 | Duel 2, road B | Kinshra Scout (Willow Shortbow, Mithril Sword) | Guard | 65% | 70 / 65 / 60 |
 | Duel 3, road B | Shadow (knives, darts, Rapid, scimitar) | Guard | 50% | 39 / 65 / 45 |
 | Boss, road B | Melzar the Mad (Cabbage Mace, Cabbage Seeds, Cabbages!; Hidden Prison) | Champion | 35% | 28 / 26 / 53 |
@@ -57,6 +58,17 @@ Decks in `STORY_DECKS` (cards.py), levels and lines in `OPP` (story.js). Same ta
 - The Cultist needed Champion to come down from 88% at Guard: a gentle deck played well. The Zombie Knight is the reverse (49% at Guard, 62% at Goblin): a strong deck played loosely, which suits a zombie.
 - **Falador Tunnels (Magic +2, Ranged −2) is hard on Ranged** (14%), as Draynor Manor is on Melee; the Air Mage does well (65%). Ramon accepted chapter 1's Locations cutting this way.
 - **Melzar**: Cabbage Mace hit 8, Cabbages! 9 (from 7 and 8: he was a little easy at 39%).
+
+### Dragith Nurn reworked (2026-11-30, `DRAGITH_REWORK.md` in the Project)
+
+Once Necromancy was in the game, every player had the Necromancy starter (a gift), and it beat the old Dragith 64% of the time: his answers (Protect from Magic, Mirror Shields) do nothing against Necrotic. Starters overall 44.5% (Melee 34 / Ranged 19 / Air Mage 62 / Necromancy 64). **`story_tune.js` now plays all four starters**; numbers before 2026-11-30 are the first three only.
+
+- **Spells, not summons (Ramon).** A boss-built summon deck under Champion won by cape in 70% of games (the Necromancy Cape counts summon hits, and only Mirror Shields or Necrotic hits can keep up), leaving Melee and Ranged near 10–13% whatever the summons. The Necrotic spell deck was the even one.
+- **Built:** Spirit 14, Bone 5, Flesh 4, Miasma 2; Touch of Death 4, Finger of Death 4, Spectral Scythe 4, Death Skulls 2, Soul Siphon 2, Raise Dead 2; Accelerated Decay 3, Rune Pouch 3, Archmage Sedridor 1; Bone Shield 3, Kiteshield 2, Master Deathdealer Robe 2, Protect from Melee 1, Shark 2. Necromancy Cape. Champion.
+- **Soul Siphon** is Necrotic now: 1 Flesh + 2 Spirit Runes, 8 damage, heals 4 (was Magic, Blood + 2 Death, 12 / heal 6). The heal is the strongest dial: two at 10 / heal 6 made him 26%. **Necrotic Bolt is retired** (Finger of Death is that card now).
+- **Dragith's Lair** (locked): Necrotic damage +2. The fight is in his chamber, so the Location says so (Falador Tunnels showed the tunnels while the chamber was the backdrop). Falador Tunnels stays defined so a duel saved against the old Dragith still loads.
+- `node web/test/story_tune.js 80 dragith`: **31.4% ±1.8** (Melee 25 / Ranged 25 / Air Mage 35 / Necromancy 41). Ramon (2026-11-30): fine as a second hard boss beside Daquarius; players may upgrade their decks to face him again.
+- On the same method, all four starters: Daquarius 30.0% (26 / 43 / 26 / 25), Melzar 40.6% (23 / 38 / 53 / 50: Ramon is happy with him as he is).
 
 ### The rewards (story_rewards.py ch2, 2026-11-20)
 

@@ -326,8 +326,10 @@ class Game:
                 amount += 2 if style == "magic" else -2 if style == "melee" else 0
             if self.location == "Moonlit Circle":      # Story Mode: Count Draynor's boss fight
                 amount += 2 if style == "melee" else -2 if style == "magic" else 0
-            if self.location == "Falador Tunnels":     # Story Mode: Dragith Nurn's boss fight
+            if self.location == "Falador Tunnels":     # Story Mode: Dragith Nurn's fight until 2026-11-30 (kept for duels saved then)
                 amount += 2 if style == "magic" else -2 if style == "ranged" else 0
+            if self.location == "Dragith's Lair":      # Story Mode: Dragith Nurn's boss fight (2026-11-30, DRAGITH_REWORK.md)
+                amount += 2 if style == "necrotic" else 0
             if self.location == "The Kinshra Hall":    # Story Mode: Lord Daquarius's boss fight
                 amount += 2 if style == "melee" else -2 if style in ("ranged", "magic") else 0
         if not ignore_armor and o.armor:

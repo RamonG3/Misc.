@@ -3,7 +3,8 @@ a locked Location can't be replaced or teleported over and nobody owns it; Drayn
 change damage; Claws of Guthix and Hellfire ignore shields; Demon Fire breaks the shield that blocks it;
 Bite heals its user. Chapter 3 (2026-11-22): the Kinshra Hall changes damage; Unholy Wrath heals 2 when an attack
 of its user's lands; Black Bars pay for the Black Knight cards and count as bars; the Black Knight Shield can't be
-broken by Shatter. Prints each result from Python and from JS; they must match."""
+broken by Shatter. Dragith's Lair (2026-11-30): Necrotic damage +2, a Punch unchanged, Soul Siphon
+there (Necrotic, heals). Prints each result from Python and from JS; they must match."""
 import json, os, subprocess, sys
 H = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(H, '..', '..'))
@@ -31,7 +32,7 @@ def results():
     out["manor_damage"] = [g.compute_damage(0, 10, s)[0] for s in ("magic", "melee", "ranged")]
     g2 = base({"locked_location": "Moonlit Circle"})
     out["circle_damage"] = [g2.compute_damage(0, 10, s)[0] for s in ("magic", "melee", "ranged")]
-    for loc in ("Draynor Manor", "Moonlit Circle", "Wilderness"):   # a Punch, dealt for real
+    for loc in ("Draynor Manor", "Moonlit Circle", "Wilderness", "Dragith's Lair"):   # a Punch, dealt for real
         g3 = base({"locked_location": loc}); o = g3.players[1]; before = o.lp
         g3.apply(0, ("punch",)); out[f"punch_{loc}"] = before - o.lp
     for spell in ("Claws of Guthix", "Hellfire", "Demon Fire", "Fire Bolt"):
@@ -52,6 +53,13 @@ def results():
     # chapter 2
     g = base({"locked_location": "Falador Tunnels"})
     out["tunnels_damage"] = [g.compute_damage(0, 10, s)[0] for s in ("magic", "melee", "ranged")]
+    g = base({"locked_location": "Dragith's Lair"})        # 2026-11-30: Necrotic damage +2
+    out["lair_damage"] = [g.compute_damage(0, 10, s)[0] for s in ("magic", "melee", "ranged", "necrotic")]
+    p, o = g.players
+    for _ in range(10): p.discard.append(p.deck.pop())
+    before, obefore = p.lp, o.lp
+    g._apply_card(0, "Soul Siphon", None)
+    out["lair_siphon"] = [p.lp - before, obefore - o.lp]
     for loc in (None, "Hidden Prison", "Duel Arena"):        # prayers and food at each
         g = base({"locked_location": loc} if loc else None); p, o = g.players
         p.hand = ["Piety", "Lobster", "Protect from Melee"]
@@ -72,9 +80,9 @@ def results():
         p.materials.update({"Cabbage": mats})
         out[f"{card}_with"] = any(a[1] == card for a in g.legal_actions(0) if a[0] == "play")
     g = base(); p, o = g.players
-    p.materials.update({"Blood Rune": 1, "Death Rune": 4})
+    p.materials.update({"Flesh Rune": 1, "Spirit Rune": 2})
     for _ in range(10): p.discard.append(p.deck.pop())
-    for spell in ("Necrotic Bolt", "Soul Siphon", "Cabbages!"):
+    for spell in ("Soul Siphon", "Cabbages!"):
         p.materials.update({"Cabbage": 3})
         before, obefore = p.lp, o.lp
         g._apply_card(0, spell, None)
@@ -86,7 +94,7 @@ def results():
         p.armor = armor
         out[armor + "_bonus"] = g.compute_damage(0, 10, "melee", src="weapon")[0]
     g = base(); p, o = g.players
-    p.discard = ["Necrotic Bolt", "Bronze Bar", "Cabbage Mace"]; p.hand = ["Raise Dead"]
+    p.discard = ["Soul Siphon", "Bronze Bar", "Cabbage Mace"]; p.hand = ["Raise Dead"]
     out["raise_dead"] = sorted(a[2] for a in g.legal_actions(0) if a[0] == "play" and a[1] == "Raise Dead")
     # chapter 3
     g = base({"locked_location": "The Kinshra Hall"})
@@ -136,7 +144,7 @@ const base = (rules) => { const d = { 'Bronze Bar': 60 }; const g = new R.Game([
   out.manor_damage = ['magic', 'melee', 'ranged'].map((s) => g.compute_damage(0, 10, s)[0]);
   const g2 = base({ locked_location: 'Moonlit Circle' });
   out.circle_damage = ['magic', 'melee', 'ranged'].map((s) => g2.compute_damage(0, 10, s)[0]);
-  for (const loc of ['Draynor Manor', 'Moonlit Circle', 'Wilderness']) {
+  for (const loc of ['Draynor Manor', 'Moonlit Circle', 'Wilderness', "Dragith's Lair"]) {
     const g3 = base({ locked_location: loc }); const o = g3.players[1]; const before = o.lp;
     await g3.apply(0, ['punch']); out[`punch_${loc}`] = before - o.lp;
   }
@@ -154,6 +162,12 @@ const base = (rules) => { const d = { 'Bronze Bar': 60 }; const g = new R.Game([
   out.bite = [p.lp - before, ob - o.lp];
   { const g = base({ locked_location: 'Falador Tunnels' });
     out.tunnels_damage = ['magic', 'melee', 'ranged'].map((s) => g.compute_damage(0, 10, s)[0]); }
+  { const g = base({ locked_location: "Dragith's Lair" });
+    out.lair_damage = ['magic', 'melee', 'ranged', 'necrotic'].map((s) => g.compute_damage(0, 10, s)[0]);
+    const [p, o] = g.players;
+    for (let k = 0; k < 10; k++) p.discard.push(p.deck.pop());
+    const b = p.lp, ob2 = o.lp; await g.apply_card(0, 'Soul Siphon', null);
+    out.lair_siphon = [p.lp - b, ob2 - o.lp]; }
   for (const loc of [null, 'Hidden Prison', 'Duel Arena']) {
     const g = base(loc ? { locked_location: loc } : null); const [p] = g.players;
     p.hand = ['Piety', 'Lobster', 'Protect from Melee'];
@@ -174,9 +188,9 @@ const base = (rules) => { const d = { 'Bronze Bar': 60 }; const g = new R.Game([
     out[`${card}_with`] = g.legal_actions(0).some((a) => a[0] === 'play' && a[1] === card);
   }
   { const g = base(); const [p, o] = g.players;
-    Object.assign(p.materials, { 'Blood Rune': 1, 'Death Rune': 4 });
+    Object.assign(p.materials, { 'Flesh Rune': 1, 'Spirit Rune': 2 });
     for (let k = 0; k < 10; k++) p.discard.push(p.deck.pop());
-    for (const spell of ['Necrotic Bolt', 'Soul Siphon', 'Cabbages!']) {
+    for (const spell of ['Soul Siphon', 'Cabbages!']) {
       Object.assign(p.materials, { Cabbage: 3 });
       const b = p.lp, ob2 = o.lp; await g.apply_card(0, spell, null);
       out[spell] = [p.lp - b, ob2 - o.lp];
@@ -189,7 +203,7 @@ const base = (rules) => { const d = { 'Bronze Bar': 60 }; const g = new R.Game([
     out[armor + '_bonus'] = g.compute_damage(0, 10, 'melee', false, false, 'weapon')[0];
   }
   { const g = base(); const [p] = g.players;
-    p.discard = ['Necrotic Bolt', 'Bronze Bar', 'Cabbage Mace']; p.hand = ['Raise Dead'];
+    p.discard = ['Soul Siphon', 'Bronze Bar', 'Cabbage Mace']; p.hand = ['Raise Dead'];
     out.raise_dead = g.legal_actions(0).filter((a) => a[0] === 'play' && a[1] === 'Raise Dead').map((a) => a[2]).sort(); }
   { const g = base({ locked_location: 'The Kinshra Hall' });
     out.kinshra_hall_damage = ['magic', 'melee', 'ranged'].map((s) => g.compute_damage(0, 10, s)[0]); }
@@ -234,9 +248,12 @@ if __name__ == "__main__":
         bad += not same
         print(f"{'ok  ' if same else 'DIFF'} {k:18s} py {py[k]}  js {js[k]}")
     # a Punch is never changed by a Location, the Wilderness included (Ramon, 2026-11-18)
-    for loc in ("Draynor Manor", "Moonlit Circle", "Wilderness"):
+    for loc in ("Draynor Manor", "Moonlit Circle", "Wilderness", "Dragith's Lair"):
         k = f"punch_{loc}"
         if py[k] != 2:
             bad += 1; print(f"WRONG {k}: a Punch dealt {py[k]}, not 2")
+    # Dragith's Lair (2026-11-30): only Necrotic changes, +2; Soul Siphon there deals 8 + 2 and heals 4
+    if py["lair_damage"] != [10, 10, 10, 12] or py["lair_siphon"] != [4, 10]:
+        bad += 1; print(f"WRONG Dragith's Lair: {py['lair_damage']} {py['lair_siphon']}")
     print("all passed" if not bad else f"{bad} DIFFERENT")
     sys.exit(1 if bad else 0)

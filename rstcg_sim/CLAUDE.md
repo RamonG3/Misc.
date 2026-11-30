@@ -5,7 +5,7 @@ Ramon is designing a RuneScape-themed 1v1 trading card game. This folder holds t
 1. **The balance simulator (Python, repo root).** `cards.py`, `engine.py`, `bot.py`, `planner.py` and the round scripts. `README.md` records every balance round; `HANDOFF.md` covers the current state and what's next.
 2. **The Arena (`web/`).** A browser game in the style of MTG Arena, played against a bot on PC, on a Pixel 7 Pro phone (landscape), or with an Xbox controller. It is the main thing being built now.
 
-Read `HANDOFF.md` before starting. If the job is AI opponents, also read `BOTS_BRIEF.md`. If it is online play, accounts or the cloud save, also read `ONLINE_BRIEF.md`. If it is Story Mode, read `STORY_BRIEF.md`, `STORY_CH1_SCRIPT.md`, `STORY_CH2_BRIEF.md`, `STORY_CH2_SCRIPT.md`, `STORY_CH3_BRIEF.md` and `STORY_CH3_SCRIPT.md` (Project docs) and `STORY_OPPONENTS.md`.
+Read `HANDOFF.md` before starting. If the job is AI opponents, also read `BOTS_BRIEF.md`. If it is online play, accounts or the cloud save, also read `ONLINE_BRIEF.md`. If it is Story Mode, read `STORY_BRIEF.md`, `STORY_CH1_SCRIPT.md`, `STORY_CH2_BRIEF.md`, `STORY_CH2_SCRIPT.md`, `STORY_CH3_BRIEF.md` and `STORY_CH3_SCRIPT.md` (Project docs) and `STORY_OPPONENTS.md`; for Dragith Nurn's fight, `DRAGITH_REWORK.md` (Project doc).
 
 ## Ground rules
 

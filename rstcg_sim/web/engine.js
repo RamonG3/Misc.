@@ -318,7 +318,8 @@
         if (this.location === 'Mage Arena') amount += style === 'magic' ? 2 : style === 'ranged' ? -2 : 0;
         if (this.location === 'Draynor Manor') amount += style === 'magic' ? 2 : style === 'melee' ? -2 : 0;     // Story Mode: Delrith
         if (this.location === 'Moonlit Circle') amount += style === 'melee' ? 2 : style === 'magic' ? -2 : 0;    // Story Mode: Count Draynor
-        if (this.location === 'Falador Tunnels') amount += style === 'magic' ? 2 : style === 'ranged' ? -2 : 0;   // Story Mode: Dragith Nurn
+        if (this.location === 'Falador Tunnels') amount += style === 'magic' ? 2 : style === 'ranged' ? -2 : 0;   // Story Mode: Dragith Nurn until 2026-11-30 (kept for duels saved then)
+        if (this.location === "Dragith's Lair" && style === 'necrotic') amount += 2;   // Story Mode: Dragith Nurn (2026-11-30, DRAGITH_REWORK.md)
         if (this.location === 'The Kinshra Hall') amount += style === 'melee' ? 2 : style === 'ranged' || style === 'magic' ? -2 : 0;   // Story Mode: Lord Daquarius
       }
       if (!ignore_armor && o.armor) for (const [s, m] of CARDS[o.armor].armor) if (s === style) amount += m;

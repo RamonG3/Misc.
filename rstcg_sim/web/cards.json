@@ -769,6 +769,12 @@
    ],
    "reward_val": 1
   },
+  "Dragith's Lair": {
+   "name": "Dragith's Lair",
+   "kind": "location",
+   "style": "necrotic",
+   "story": "boss"
+  },
   "Dragon Dagger": {
    "name": "Dragon Dagger",
    "kind": "weapon",
@@ -1844,19 +1850,6 @@
    "kind": "ritual",
    "style": "necrotic"
   },
-  "Necrotic Bolt": {
-   "name": "Necrotic Bolt",
-   "kind": "spell",
-   "style": "magic",
-   "req": [
-    [
-     "Death Rune",
-     2
-    ]
-   ],
-   "damage": 9,
-   "story": "boss"
-  },
   "Normal Logs": {
    "name": "Normal Logs",
    "kind": "material",
@@ -2515,19 +2508,19 @@
   "Soul Siphon": {
    "name": "Soul Siphon",
    "kind": "spell",
-   "style": "magic",
+   "style": "necrotic",
    "req": [
     [
-     "Blood Rune",
+     "Flesh Rune",
      1
     ],
     [
-     "Death Rune",
+     "Spirit Rune",
      2
     ]
    ],
-   "damage": 12,
-   "heals": 6,
+   "damage": 8,
+   "heals": 4,
    "story": "boss"
   },
   "Spectral Scythe": {
@@ -4442,30 +4435,27 @@
    "name": "Dragith Nurn",
    "group": "Story decks",
    "cards": {
-    "Death Rune": 10,
-    "Blood Rune": 4,
-    "Chaos Rune": 4,
-    "Fire Rune": 6,
-    "Air Rune": 3,
-    "Necrotic Bolt": 4,
-    "Soul Siphon": 4,
+    "Spirit Rune": 14,
+    "Bone Rune": 5,
+    "Flesh Rune": 4,
+    "Miasma Rune": 2,
+    "Touch of Death": 4,
+    "Finger of Death": 4,
+    "Spectral Scythe": 4,
+    "Death Skulls": 2,
+    "Soul Siphon": 2,
     "Raise Dead": 2,
-    "Fire Bolt": 3,
-    "Fire Blast": 2,
-    "Fire Wave": 2,
-    "Augury": 1,
-    "Mystic Will": 2,
-    "Infinity Top": 1,
-    "Mystic Robe Top": 1,
-    "Kiteshield": 3,
+    "Accelerated Decay": 3,
+    "Rune Pouch": 3,
+    "Archmage Sedridor": 1,
+    "Bone Shield": 3,
+    "Kiteshield": 2,
+    "Master Deathdealer Robe": 2,
     "Protect from Melee": 1,
-    "Protect from Magic": 2,
-    "Mirror Shield": 2,
-    "Shark": 2,
-    "Lobster": 1
+    "Shark": 2
    },
    "capes": [
-    "Magic Cape"
+    "Necromancy Cape"
    ]
   },
   {

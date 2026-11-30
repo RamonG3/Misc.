@@ -144,7 +144,7 @@ const site = require('http').createServer((req, res) => {
   const loud = (labels) => { const k = labels.findIndex((l) => /Loudly/.test(l)); return k >= 0 ? k : 0; };
 
   // the menu's tour: a boss's backdrop only once that boss is beaten (Delrith, chapter 1 road A; Melzar, chapter 2 road B)
-  const BOSSBG = ['Draynor Manor', 'Moonlit Circle', 'Falador Tunnels', 'Hidden Prison', 'The Kinshra Hall'];
+  const BOSSBG = ['Draynor Manor', 'Moonlit Circle', "Dragith's Lair", 'Hidden Prison', 'The Kinshra Hall'];
   const bossTour = async () => (await page.evaluate(() => window.__arena.tour.places)).filter((p) => BOSSBG.includes(p)).sort().join();
   ok(await bossTour() === 'Draynor Manor,Hidden Prison', `the tour has only the beaten bosses' backdrops: ${await bossTour()}`);
 

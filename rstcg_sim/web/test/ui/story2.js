@@ -135,7 +135,7 @@ const site = require('http').createServer((req, res) => {
   await duel('cultist');
   ok(await play(road('A')) === 'map', 'road A: the map');
   await shot('map-roadA');
-  for (const [opp, loc] of [['zknight'], ['corpse'], ['dragith', 'Falador Tunnels']]) {
+  for (const [opp, loc] of [['zknight'], ['corpse'], ['dragith', "Dragith's Lair"]]) {
     await page.click('#board [data-do="stdot"]');
     ok(await play(first) === 'stopped', `on to ${opp}`);
     await duel(opp, { loc });

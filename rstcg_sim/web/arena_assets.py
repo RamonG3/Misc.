@@ -86,8 +86,8 @@ BACKDROP = {"Wilderness": "wilderness.png", "Varrock": "varrock.jpg", "Grand Exc
             "Wizards' Tower": "wizards_tower.jpg", "Lumbridge": "lumbridge_wide.jpg",
             # Story Mode's boss Locations (2026-11-18): Count Draynor's cellar, and the stone circle
             "Draynor Manor": "draynor_manor_cellar.png", "Moonlit Circle": "scene_stone_circle.png",
-            # chapter 2 (Ramon's pictures, 2026-11-20): Dragith fights in his chamber, Melzar in his cell
-            "Falador Tunnels": "scene_dragith_chamber.jpg", "Hidden Prison": "scene_hidden_prison.jpg",
+            # chapter 2 (Ramon's pictures, 2026-11-20): Dragith fights in his chamber (Dragith's Lair since 2026-11-30), Melzar in his cell
+            "Dragith's Lair": "scene_dragith_chamber.jpg", "Hidden Prison": "scene_hidden_prison.jpg",
             # chapter 3 (Ramon's painting, 2026-11-22): the Lord's hall. Never in the menu's tour (the page's TOUR_SKIP)
             "The Kinshra Hall": "scene_kinshra_lords_hall.jpg",
             # Necromancy (Ramon's painting, 2026-11-27): the duel's backdrop while it's in play, and a stop on the menu's tour

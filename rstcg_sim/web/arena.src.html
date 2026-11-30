@@ -1238,6 +1238,7 @@ html, body { touch-action: manipulation; }
           'Draynor Manor': 'Magic damage +2, Melee damage −2, for both players. Punches are unchanged.',
           'Moonlit Circle': 'Melee damage +2, Magic damage −2, for both players. Punches are unchanged.',
           'The Kinshra Hall': 'Melee damage +2, Ranged and Magic damage −2, for both players. Punches are unchanged.',
+          "Dragith's Lair": 'Necrotic damage +2, for both players.',
         }[c.name] || '');
         if (c.story === 'boss') t.push('Boss duels only. In play from the start, and it can’t be replaced.');
         break;
@@ -3337,6 +3338,7 @@ html, body { touch-action: manipulation; }
       case 'Draynor Manor': return b(ic('magic', 20), '+2') + `<div style="position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;background:var(--parch);border:2px solid var(--gold)">${ic('melee', 16)}<b style="color:var(--ink);font-family:var(--display)">−2</b></div>`;
       case 'Moonlit Circle': return b(ic('melee', 20), '+2') + `<div style="position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;background:var(--parch);border:2px solid var(--gold)">${ic('magic', 16)}<b style="color:var(--ink);font-family:var(--display)">−2</b></div>`;
       case 'Falador Tunnels': return b(ic('magic', 20), '+2') + `<div style="position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;background:var(--parch);border:2px solid var(--gold)">${ic('ranged', 16)}<b style="color:var(--ink);font-family:var(--display)">−2</b></div>`;
+      case "Dragith's Lair": return b(ic('necrotic'), '+2');
       case 'Hidden Prison': return b('', 'No prayer');
       case 'The Kinshra Hall': return b(ic('melee', 20), '+2') + `<div style="position:absolute;right:12px;bottom:8px;display:flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;background:var(--parch);border:2px solid var(--gold)">${ic('ranged', 16)}${ic('magic', 16)}<b style="color:var(--ink);font-family:var(--display)">−2</b></div>`;
       case 'Lumbridge': return b('', 'Last card saved');
