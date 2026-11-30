@@ -2845,6 +2845,7 @@ html, body { touch-action: manipulation; }
     render();
     AU.sting(won ? 'victory' : 'defeat');
     if (pay && !calm()) setTimeout(() => sfx('coins', { n: won ? 10 : 4 }), 800);
+    levelUpsAfter(skills);
     tickGP();
     resultWatch();
   }
@@ -3751,7 +3752,7 @@ html, body { touch-action: manipulation; }
   const cloud = { live: false, state: 'idle', busy: null, again: false, timer: 0, retry: 0, ask: null, looked: 0, leaving: 0, err: '' };
   ui.acct = { state: null, ways: null, email: '', emailErr: '', code: '', codeErr: '', kind: null, busy: false, msg: '', note: '', confirm: null };
   const saveProfile = () => { store.set(PROFILE, profile); cloudTouch(); };
-  const settings = Object.assign({ motion: 'full', music: 'med', sfx: 'med', tips: 'on', cardtext: 'normal', xpdrops: 'on' }, store.get('rstcg-settings') || {});
+  const settings = Object.assign({ motion: 'full', music: 'med', sfx: 'med', tips: 'on', cardtext: 'normal', xpdrops: 'on', levelups: 'after' }, store.get('rstcg-settings') || {});
   const applyCardText = () => document.documentElement.classList.toggle('bigtext', settings.cardtext === 'large');
   applyCardText();
   const VOL = { music: { off: 0, low: 0.3, med: 0.55, high: 0.85 }, sfx: { off: 0, low: 0.4, med: 0.8, high: 1 } };
@@ -4040,11 +4041,12 @@ html, body { touch-action: manipulation; }
         ${ON ? `<div class="setrow"><span>Account<small>${inn ? `Signed in${me.email ? ` as ${esc(me.email)}` : ''}. Your progress is saved to your account` : 'Sign in to keep your progress and carry on from any device'}</small></span>
           <button type="button" class="btn-d" data-do="account" style="height:44px;padding:0 18px;font-size:15px">${inn ? 'Your account' : 'Sign in'}</button></div>` : ''}
         <div class="setrow setpair"><span>Bot speed<small>How long the bot takes to think and show each move</small></span>${seg('speed', 'normal', 'Normal')}${seg('speed', 'fast', 'Fast')}
-          <span class="sp2">XP drops<small>The little "+20 XP" rising off a card</small></span>${seg('xpdrops', 'on', 'On')}${seg('xpdrops', 'off', 'Off')}</div>
+          <span class="sp2">Tips<small>Explained the first time it happens</small></span>${seg('tips', 'on', 'On')}${seg('tips', 'off', 'Off')}<button type="button" class="btn-d" data-do="tipsreset" style="height:44px;padding:0 14px;font-size:14px">Show again</button></div>
+        <div class="setrow setpair"><span>XP drops<small>The little "+20 XP" rising off a card</small></span>${seg('xpdrops', 'on', 'On')}${seg('xpdrops', 'off', 'Off')}
+          <span class="sp2">Level-ups<small>As they come, or once the duel ends</small></span>${seg('levelups', 'during', 'During')}${seg('levelups', 'after', 'After')}${seg('levelups', 'off', 'Off')}</div>
         <div class="setrow setpair"><span>Card text<small>Large: bigger, bolder words on cards, for a TV</small></span>${seg('cardtext', 'normal', 'Normal')}${seg('cardtext', 'large', 'Large')}
           <span class="sp2">Animations<small>Reduced skips the deal, flights and banners</small></span>${seg('motion', 'full', 'Full')}${seg('motion', 'reduced', 'Reduced')}</div>
         <div class="setrow"><span>Music<small>Menu songs, battle songs that build when a deck runs low, and Story Mode's own</small></span>${['off', 'low', 'med', 'high'].map((x) => seg('music', x, x === 'med' ? 'Medium' : x[0].toUpperCase() + x.slice(1))).join('')}</div>
-        <div class="setrow"><span>Tips<small>Short explanations the first time something new happens in a duel</small></span>${seg('tips', 'on', 'On')}${seg('tips', 'off', 'Off')}<button type="button" class="btn-d" data-do="tipsreset" style="height:44px;padding:0 14px;font-size:14px">Show again</button></div>
         <div class="setrow"><span>Sound effects</span>${['off', 'low', 'med', 'high'].map((x) => seg('sfx', x, x === 'med' ? 'Medium' : x[0].toUpperCase() + x.slice(1))).join('')}
           <span class="sp2">Colour theme<small>${esc(THEMES[myTheme()].name)}. More in the Store</small></span><button type="button" class="btn-d" data-do="packs" data-v="themes" style="height:44px;padding:0 14px;font-size:14px">Themes</button></div>
         <div class="setrow"><span>Sound check<small>Hiccups in the music on this device since the app opened. None is the goal</small></span><span id="soundOut" style="flex:0 0 auto;font-size:15px;color:var(--faint)">${esc(soundCheckText())}</span>
@@ -5666,7 +5668,7 @@ html, body { touch-action: manipulation; }
       const now = was + e.xp, from = SK.levelOf(was), to = SK.levelOf(now);
       if (quiet) continue;
       shown.push(e);
-      if (to > from) lvq.queue.push({ skill: e.skill, level: to, after: e });
+      if (to > from && settings.levelups !== 'after' && settings.levelups !== 'off') lvq.queue.push({ skill: e.skill, level: to, after: e });
     }
     if (!shown.length) return;
     if (settings.xpdrops !== 'off') xpDrops(shown);
@@ -5707,7 +5709,7 @@ html, body { touch-action: manipulation; }
         if (lvq.queue.some((x) => x.skill === q.skill && x.level > q.level)) continue;   // a later level in the same skill: show that one
         const box = fxAdd('lvup', `<div class="lvin">${skillIcon(q.skill, 84)}<div style="display:flex;flex-direction:column;gap:6px">
           <span class="lvh">Level up!</span><span class="lvt">Your ${q.skill} level is now <b>${q.level}</b>.</span>
-          ${SK.REWARDS[q.level] ? `<span class="lvr">Reward: ${esc(rewardWords(q.level, q.skill))}, after the duel</span>` : ''}</div></div>`);
+          ${SK.REWARDS[q.level] ? `<span class="lvr">Reward: ${esc(rewardWords(q.level, q.skill))}${q.end ? '' : ', after the duel'}</span>` : ''}</div></div>`);
         box.dataset.skill = q.skill; box.dataset.level = q.level;
         box.setAttribute('role', 'status');
         const t0 = Date.now();
@@ -5720,6 +5722,17 @@ html, body { touch-action: manipulation; }
         box.remove();
       }
     } finally { lvq.busy = false; }
+  }
+
+  // Settings > Level-ups (Ramon, 2026-11-30: the first levels come thick and fast): 'during' shows each as it comes,
+  // 'after' (the default) waits for the results screen and shows one notice per skill, its new level only (Attack 5 -> 10 in a
+  // duel is one "level 10", not five), 'off' shows none (the results' XP panel still says Lv 5 -> 10).
+  function levelUpsAfter(k) {
+    if (settings.levelups !== 'after' || !k || !k.gains) return;
+    const ups = k.gains.filter((g) => g.to > g.from);
+    if (!ups.length) return;
+    lvq.queue = ups.map((g) => ({ skill: g.skill, level: g.to, end: true }));
+    setTimeout(levelUps, calm() ? 500 : 1800);         // after the victory or defeat sting has had its moment
   }
 
   // ---------- when a duel ends ----------
@@ -5845,6 +5858,7 @@ html, body { touch-action: manipulation; }
     render();
     AU.sting(won ? 'victory' : 'defeat');
     if (pay && !calm()) setTimeout(() => sfx('coins', { n: won ? 10 : 4 }), 800);
+    levelUpsAfter(skills);
     tickGP();
   }
   function tickGP() {                         // the balance counts up once the coins have landed
@@ -7665,7 +7679,7 @@ html, body { touch-action: manipulation; }
     // colour themes (THEMES_BRIEF.md): the catalogue, the one worn, and wearing one you own (the test gives it first)
     THEMES, theme: { worn: () => myTheme(), wear: (id) => { profile.theme = id; saveProfile(); render(); }, get attr() { return document.documentElement.dataset.theme || 'classic'; } },
     // Skills (SKILLS_BRIEF.md): the profile's skills, this duel's XP so far, the level-up queue, the commit
-    skills: { SK, data: () => skillsData(), live: () => ({ ...ui.xpLive }), base: () => ({ ...ui.xpBase }), get queue() { return lvq; }, commit: (xp) => skillsCommit(xp), totalLevel: () => totalLevel(), owed: () => skillPacksOwed() },
+    skills: { SK, data: () => skillsData(), live: () => ({ ...ui.xpLive }), base: () => ({ ...ui.xpBase }), get queue() { return lvq; }, after: (k) => levelUpsAfter(k), commit: (xp) => skillsCommit(xp), totalLevel: () => totalLevel(), owed: () => skillPacksOwed() },
     // Story Mode: the runner, and (for tests) ending the duel on the table at once, won or lost
     story: { STY, data: () => storyData(), hit: () => storyDuelLines(ui.g, [{ type: 'hit', by: ui.you, amount: 3 }], false),
       give(key) { const card = RSTCGPacks.STORY_REWARDS[key], st = storyData(); if (!card || st.claimed[key]) return false; st.claimed[key] = card; storyGrant(card, key); saveProfile(); return true; }, endDuel(won) { const g = ui.g; if (!g || g.winner !== null) return; stopDuel(); g.winner = won ? ui.you : 1 - ui.you; g.end_reason = 'damage'; finishDuel(g); } },

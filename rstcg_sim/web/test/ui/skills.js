@@ -29,20 +29,20 @@ const ok = (c, m) => { checks += 1; if (!c) { failures += 1; console.log('FAIL '
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   const errors = [];
 
-  const open = async ({ drops = 'on', w = 1920, h = 1080 } = {}) => {
+  const open = async ({ drops = 'on', levelups = 'during', w = 1920, h = 1080 } = {}) => {
     const ctx = await b.newContext({ viewport: { width: w, height: h } });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/127\.0\.0\.1:9|ERR_CONNECTION_REFUSED/.test(m.text())) errors.push(m.text()); });
-    await page.addInitScript(([drops]) => {
+    await page.addInitScript(([drops, levelups]) => {
       window.RSTCG_ONLINE_SERVER = { url: 'http://127.0.0.1:9', key: 'none' };
       if (!sessionStorage.getItem('init')) {
         localStorage.clear(); sessionStorage.setItem('init', '1');
         localStorage.setItem('rstcg-arena-setup', JSON.stringify({ youDeck: 'Melee', botDeck: 'Air Mage', level: 'easy' }));
-        localStorage.setItem('rstcg-settings', JSON.stringify({ motion: 'full', music: 'low', sfx: 'high', tips: 'off', xpdrops: drops }));
+        localStorage.setItem('rstcg-settings', JSON.stringify({ motion: 'full', music: 'low', sfx: 'high', tips: 'off', xpdrops: drops, levelups }));
       }
       localStorage.setItem('rstcg-speed', '"fast"');
-    }, [drops]);
+    }, [drops, levelups]);
     await page.goto(PAGE);
     await page.waitForFunction(() => window.__arena);
     await page.waitForTimeout(200);
@@ -203,6 +203,38 @@ const ok = (c, m) => { checks += 1; if (!c) { failures += 1; console.log('FAIL '
   drops = await act(page, { hand: ['Bronze Bar'] }, ['play', 'Bronze Bar']);
   ok(drops.length === 0, `with XP drops off, none show (${JSON.stringify(drops)})`);
   ok(JSON.stringify(await page.evaluate(() => window.__arena.skills.live())) === JSON.stringify({ Smithing: 20 }), '... but the XP still counts');
+  await page.context().close();
+
+  // ---------- level-ups after the duel (Settings > Level-ups, Ramon 2026-11-30) ----------
+  // Nothing mid-duel; on the results screen one notice per skill, at its new level (Cooking 5 -> 7 is one "level 7").
+  page = await open({ levelups: 'after' });
+  await page.mouse.click(1500, 600);
+  await page.waitForFunction(() => window.RSAudio.ready);
+  await setXP(page, { Smithing: SK.XP_AT[10] - 5, Cooking: SK.XP_AT[5] });
+  await startDuel(page);
+  await page.evaluate(() => { window.__lv = []; window.__lvr = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('lvup')) { window.__lv.push(`${n.dataset.skill}:${n.dataset.level}`); const r = n.querySelector('.lvr'); window.__lvr.push(r ? r.textContent : ''); } }).observe(document.getElementById('fx'), { childList: true }); });
+  drops = await act(page, { hand: ['Bronze Bar'] }, ['play', 'Bronze Bar']);
+  drops = drops.concat(await act(page, { hand: ['Lobster'] }, ['play', 'Lobster']));
+  await page.waitForTimeout(1500);
+  const cookTo = SK.levelOf(SK.XP_AT[5] + ((await page.evaluate(() => window.__arena.skills.live())).Cooking || 0));
+  ok(cookTo >= 7, `the Lobster takes Cooking from 5 to ${cookTo}: several levels at once`);
+  ok(drops.length >= 2 && (await page.evaluate(() => window.__lv)).length === 0, `"after": levels reached mid-duel show no notice (${JSON.stringify(await page.evaluate(() => window.__lv))}); the drops still rise (${drops.length})`);
+  await page.evaluate(() => window.__arena.act('concede'));
+  await page.waitForFunction(() => window.__arena.ui.screen === 'result');
+  await page.waitForFunction((n) => window.__lv.length >= n, 2, { timeout: 25000 }).catch(() => {});
+  const lv = await page.evaluate(() => window.__lv.slice());
+  ok(JSON.stringify(lv.slice().sort()) === JSON.stringify([`Cooking:${cookTo}`, 'Smithing:10']), `on the results screen, one notice per skill at its new level (${JSON.stringify(lv)})`);
+  await page.waitForTimeout(800);
+  if (jingles) ok((await clips(page)).filter((c) => c.startsWith('jingle:Cooking')).length === 1, `one Cooking jingle, not ${cookTo - 5} (${(await clips(page)).slice(-6)})`);
+  await page.screenshot({ path: path.join(SHOTS, 'levelup_after.png') });
+  const lvr = await page.evaluate(() => window.__lvr.slice());
+  ok(lvr.includes('Reward: 50 GP'), `a reward on the results screen drops "after the duel" (${JSON.stringify(lvr)})`);
+  // "off": no notice at all, the results' panel still shows the levels
+  await page.evaluate(() => window.__arena.act('set', 'levelups:off'));
+  await page.evaluate(() => { window.__lv = []; window.__arena.skills.after({ gains: [{ skill: 'Attack', xp: 400, from: 5, to: 10 }] }); });
+  await page.waitForTimeout(2500);
+  ok((await page.evaluate(() => window.__lv)).length === 0, '"off": no level-up notice after the duel either');
+  ok(/Lv 5 → 10|Lv \d+ → \d+/.test(await page.locator('.rxpanel').first().textContent()), 'the results\' XP panel still shows the levels gained');
   await page.context().close();
 
   // ---------- a duel left and resumed: nothing shown twice ----------
