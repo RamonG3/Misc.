@@ -23,3 +23,4 @@ web/test/out_*.json
 web/test/spec_*.json
 package-lock.json
 web/arena_skills.js
+web/arena_looks.js

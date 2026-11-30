@@ -34,6 +34,10 @@
 //                                    like bot duels), each key once ever (SKILLS_BRIEF.md, EXCLUSIVES_BRIEF.md)
 //   pack { skill: 'Attack:40:1' } -> { bank, cards }        a skill level's free pack, opened by the server: each key once
 //                                    ever, and asking again gives the same cards
+//   look { id: 'wizard' }         -> { bank, looks }       buy a portrait's outfit (packs.js OUTFITS, ICONS_BRIEF.md): 100 GP,
+//                                    once ever (look:<id>). `bank` answers carry `looks` too: the outfits owned (a reset
+//                                    keeps them). A deck taken online carries the player's look ({ face, tone, outfit }),
+//                                    shown to the other player (view's `looks`); an outfit not owned shows as the hood.
 // Online duels are paid by the database as the result is recorded (duel_append), and a deck taken online must
 // be one you own (challenge, join, rematch).
 //
@@ -148,7 +152,7 @@ function seen(uid, data, since) {
   if (m.status === 'waiting' || m.status === 'cancelled' || !m.seats) return base;
   if (m.version !== VERSION) return { ...base, status: 'stopped', names: m.names, result: m.result, why: 'This duel was played on an older version of the game.' };
   const seat = m.seats.indexOf(uid);
-  return { ...base, names: m.names, deadline: m.deadline, ...F.view(data.secret.setup, data.moves, seat, since) };
+  return { ...base, names: m.names, looks: data.secret.setup.looks || null, deadline: m.deadline, ...F.view(data.secret.setup, data.moves, seat, since) };
 }
 
 // A room for a friend to join, with a fresh code.
@@ -169,7 +173,8 @@ async function startDuel(uid, room, entry) {
   const seats = hostFirst ? [room.host, uid] : [uid, room.host];
   const entries = hostFirst ? [data.secret.host_entry, entry] : [entry, data.secret.host_entry];
   const names = hostFirst ? [room.host_name, me.name] : [me.name, room.host_name];
-  const setup = { seed: randomInt(2 ** 31), decks: entries.map((e) => e.cards), capes: entries.map((e) => e.cape), names };
+  const setup = { seed: randomInt(2 ** 31), decks: entries.map((e) => e.cards), capes: entries.map((e) => e.cape), names,
+    looks: entries.map((e) => (e.look ? PK.cleanLook(e.look) : null)) };
   const st = F.state(setup, []);
   const ok = await rpc('duel_start', { p_match: room.id, p_guest: uid, p_entry: entry, p_setup: setup, p_seats: seats, p_names: names,
     p_pending: st.pending, p_deadline: deadlineFor(st.pending, true) });
@@ -194,7 +199,7 @@ async function openBank(uid, snapshot) {
   const v = how === 'starter' ? { gp: 0, coll: P.starter().coll, packs: 0 } : c;
   const bank = await rpc('bank_open', { p_user: uid, p_gp: v.gp, p_coll: v.coll, p_packs: v.packs,
     p_free: how !== 'starter' && !!from.tutorialPack, p_how: how });
-  if (how !== 'starter') await storyKept(uid, c.story);
+  if (how !== 'starter') { await storyKept(uid, c.story); await looksKept(uid, c.looks); }
   // the starter decks hold every gift already; progress that says it had one (its `gifts`) holds that one
   const had2 = how === 'starter' ? PK.GIFTS : Array.isArray(from.gifts) ? from.gifts : [];
   const b2 = await gifts(uid, bank, had2);
@@ -224,6 +229,20 @@ async function withStory(uid, coll, keys) {
   for (const ref of refs) { const card = PK.STORY_REWARDS[ref.slice('story:'.length)]; if (card) out[card] = (out[card] || 0) + 1; }
   return out;
 }
+// the outfits a player owns (bought, or brought in by their own progress): ids, in the Store's order
+async function looksOf(uid) {
+  const refs = (await rpc('bank_look_refs', { p_user: uid })) || [];
+  return PK.ownedLooks(refs.map((r) => r.slice('look:'.length)));
+}
+async function looksKept(uid, ids) {
+  for (const id of PK.ownedLooks(ids)) await rpc('bank_apply', { p_user: uid, p_ref: `look:${id}`, p_kind: 'look-kept', p_gp: 0, p_cards: null, p_packs: 0, p_free: false });
+}
+// the look a player brings to an online duel: cleaned, and the hood if they don't own the outfit
+async function lookFor(uid, look) {
+  const l = PK.cleanLook(look);
+  if (PK.OUTFITS[l.outfit].price > 0 && !(await looksOf(uid)).includes(l.outfit)) l.outfit = 'hooded';
+  return l;
+}
 async function bankOrOops(uid) {
   const b = await rpc('bank_get', { p_user: uid });
   if (!b) throw new Oops('nobank', 'Your progress isn\'t on the server yet. Go back to the menu and try again.', 409);
@@ -249,6 +268,7 @@ const OPS = {
     const entry = entryOf(b);
     await owns(uid, entry.cards);
     if (!(await profile(uid))) throw new Oops('noname', 'Pick a name first.');
+    entry.look = await lookFor(uid, b.look);
     return openRoom(uid, entry);
   },
   async peek(uid, b) {
@@ -265,6 +285,7 @@ const OPS = {
     if (room.host === uid) throw new Oops('own', "That's your own challenge.");
     if (room.version !== VERSION) throw new Oops('nocode', 'That challenge was made on an older version of the game.', 404);
     await owns(uid, entry.cards);
+    entry.look = await lookFor(uid, b.look);
     return { match: await startDuel(uid, room, entry) };
   },
   async cancel(uid, b) {
@@ -300,6 +321,7 @@ const OPS = {
     const entry = entryOf(b);
     await owns(uid, entry.cards);
     if (!(await profile(uid))) throw new Oops('noname', 'Pick a name first.');
+    entry.look = await lookFor(uid, b.look);
     for (let tries = 0; tries < 4; tries++) {
       const m = (await load(uid, old.id)).match;
       const room = m.next ? await rpc('duel_room', { p_match: m.next }) : null;
@@ -317,7 +339,19 @@ const OPS = {
     throw new Oops('busy', 'Please try again.', 503);
   },
   async bank(uid, b) {
-    return openBank(uid, b.snapshot);
+    const r = await openBank(uid, b.snapshot);
+    return { ...r, looks: await looksOf(uid) };
+  },
+  async look(uid, b) {
+    const id = typeof b.id === 'string' ? b.id : '';
+    if (!PK.buyable(id)) throw new Oops('bad', 'Unknown request.');
+    await bankOrOops(uid);
+    const r = await rpc('bank_apply', { p_user: uid, p_ref: `look:${id}`, p_kind: 'look', p_gp: -PK.OUTFITS[id].price, p_cards: null, p_packs: 0, p_free: false });
+    if (!r.ok) {
+      if (r.why === 'short') throw new Oops('short', `That outfit costs ${PK.OUTFITS[id].price} GP.`, 409);
+      throw new Oops(r.why || 'bank', 'Please try again.', 409);
+    }
+    return { bank: r.bank, looks: await looksOf(uid) };
   },
   async earn(uid, b) {
     const claims = Array.isArray(b.claims) ? b.claims.slice(0, MAX_CLAIMS) : [];
@@ -354,12 +388,13 @@ const OPS = {
     const free = !!(b.snapshot && b.snapshot.tutorialPack);
     const bank = await rpc('bank_set', { p_user: uid, p_ref: `replace:${Date.now()}`, p_kind: 'replace', p_gp: c.gp, p_coll: await withStory(uid, c.coll, c.story), p_packs: c.packs, p_free: free });
     await storyKept(uid, c.story);
-    return { bank };
+    await looksKept(uid, c.looks);
+    return { bank, looks: await looksOf(uid) };
   },
   async reset(uid) {      // the story's rewards are kept: finishing a road again never gives its card twice
     const coll = await withStory(uid, P.starter().coll, []);
     const bank = await rpc('bank_set', { p_user: uid, p_ref: `reset:${Date.now()}`, p_kind: 'reset', p_gp: 0, p_coll: coll, p_packs: 0, p_free: false });
-    return { bank: await gifts(uid, bank, PK.GIFTS) };          // the starter decks hold every gift
+    return { bank: await gifts(uid, bank, PK.GIFTS), looks: await looksOf(uid) };          // the starter decks hold every gift; outfits stay
   },
   async skill(uid, b) {
     const keys = Array.isArray(b.keys) ? b.keys.slice(0, 40) : [];

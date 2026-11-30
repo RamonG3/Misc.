@@ -444,9 +444,41 @@ console.log(`rematches: offered, taken up, withdrawn, replaced, raced`);
   ok(r.status === 200 && r.body.code, `a starter deck from a starter collection: ${J(r.body)}`);
   const notMine = POOL.find((d) => Object.entries(d.cards).some(([n, k]) => !PK.isBasic(n) && k > (st.coll[n] || 0)));
   await expectError(fay, { op: 'challenge', deck: notMine.cards, cape: notMine.capes[0], version: VERSION }, 'deck', "a deck you don't own");
+  {   // player portraits (ICONS_BRIEF.md): an outfit bought once for 100 GP; a reset keeps it; a device's own outfits
+      // come with its progress (counted as spent); online, the other player sees your look, the hood if you don't own it
+    const lou = uuid(), mo = uuid(), nan = uuid();
+    for (const [u, n] of [[lou, 'Lou'], [mo, 'Moe'], [nan, 'Nan']]) db.profiles.set(u, { id: u, name: n });
+    r = await call(lou, { op: 'bank', snapshot: { gp: 150, coll: { ...st.coll }, packs: 0, wins: 2 } });
+    ok(J(r.body.looks) === '[]', `a new bank owns no outfits: ${J(r.body.looks)}`);
+    await expectError(lou, { op: 'look', id: 'hooded' }, 'bad', 'the free outfit is not for sale');
+    await expectError(lou, { op: 'look', id: 'toString' }, 'bad', 'no such outfit');
+    r = await call(lou, { op: 'look', id: 'wizard' });
+    ok(r.status === 200 && r.body.bank.gp === 50 && J(r.body.looks) === '["wizard"]', `an outfit bought: ${J(r.body)}`);
+    r = await call(lou, { op: 'look', id: 'wizard' });
+    ok(r.body.bank.gp === 50, 'the same outfit again: paid once');
+    await expectError(lou, { op: 'look', id: 'leather' }, 'short', 'an outfit without the GP');
+    r = await call(lou, { op: 'reset' });
+    ok(J(r.body.looks) === '["wizard"]' && r.body.bank.gp === 0, `a reset keeps the outfits: ${J(r.body.looks)}`);
+    r = await call(mo, { op: 'bank', snapshot: { gp: 100, coll: { ...st.coll }, packs: 0, wins: 2, looks: ['leather', 'necromancer', 'hooded', 'nope'] } });
+    ok(r.body.opened === 'device' && J(r.body.looks) === '["leather","necromancer"]', `a device's outfits come with it: ${J(r.body)}`);
+    r = await call(nan, { op: 'bank', snapshot: { gp: 600, coll: { ...st.coll }, packs: 0, wins: 2, looks: ['leather', 'necromancer', 'bronze', 'wizard'] } });
+    ok(r.body.opened === 'starter' && J(r.body.looks) === '[]', `outfits a device couldn't have paid for: doubted: ${J(r.body)}`);
+    const P3 = G.PK.make(G.S.CARDS, G.PD.set1, G.PD.decks);
+    ok(P3.plausible({ gp: 0, coll: {}, packs: 0, wins: 6, looks: ['wizard', 'bronze'] }).ok && P3.plausible({ gp: 1000, coll: {}, packs: 0, wins: 6 }).ok && !P3.plausible({ gp: 1000, coll: {}, packs: 0, wins: 6, looks: ['wizard', 'bronze'] }).ok, 'outfits count as GP spent');
+    // online: Lou wears the wizard robes (owned), Moe claims the wizard robes (not owned): Moe shows hooded
+    const deck = G.PD.decks[0];
+    const ch = await call(lou, { op: 'challenge', deck: deck.cards, cape: deck.capes[0], version: VERSION, look: { face: 'B', tone: 'dark', outfit: 'wizard' } });
+    const jn = await call(mo, { op: 'join', code: ch.body.code, deck: deck.cards, cape: deck.capes[0], version: VERSION, look: { face: 'A', tone: 'light', outfit: 'wizard' } });
+    ok(jn.status === 200, `joined: ${J(jn.body)}`);
+    const v = (await call(mo, { op: 'view', match: jn.body.match })).body;
+    const mine = v.names.indexOf('Moe'), theirs = 1 - mine;
+    ok(J(v.looks[theirs]) === J({ face: 'B', tone: 'dark', outfit: 'wizard' }) && J(v.looks[mine]) === J({ face: 'A', tone: 'light', outfit: 'hooded' }), `looks online: ${J(v.looks)}`);
+    await call(lou, { op: 'move', match: jn.body.match, seq: v.seq, move: { t: 'concede' } });
+    await call(mo, { op: 'move', match: jn.body.match, seq: v.seq, move: { t: 'concede' } });
+  }
   void gus;
   ok(paidSeen[0] && paidSeen[50] && paidSeen[100], `online pay: not every amount came up ${J(paidSeen)}`);
-  console.log('bank: opening (cloud save, honest device, doubtful device), bot duels, packs, the free pack, replace, reset, decks owned, online pay, a starter deck given once');
+  console.log('bank: opening (cloud save, honest device, doubtful device), bot duels, packs, the free pack, replace, reset, decks owned, online pay, a starter deck given once, outfits');
 }
 console.log(`function: ${tally.duels} duels, ${tally.moves} moves, ${tally.refused} bad moves tried, ${tally.timeouts} clock jumps, ${tally.catchups} catch-ups, ends ${J(tally.ends)}, ${dbCalls} database calls`);
 console.log(failures ? `${failures} FAILED` : 'all passed');

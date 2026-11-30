@@ -14,6 +14,11 @@
  *   PACK_COST, PAY, SLOTS, LEGEND_ODDS
  *   STORY_REWARDS          { 'ch1:A': card }: the card each Story Mode road gives, once (STORY_BRIEF.md). They're never
  *                          in packs; a collection may hold each once a profile's story.claimed says it was given
+ *   OUTFITS                the player portraits' outfits (ICONS_BRIEF.md, 2026-11-30): { id: { name, price, one? } }.
+ *                          price 0: everyone has it; one: a single painting (the face is covered), else one per face
+ *                          (A, B) and tone (light, dark). Bought once each for LOOK_COST; the bank logs look:<id>.
+ *                          A profile lists the ones it owns in `looks`; P.plausible counts what they cost
+ *   lookKey(look)          the portrait to show for { face, tone, outfit } ('wizard_A_light', 'necromancer')
  *   GIFTS                  starter decks added after the game began (Necromancy, 2026-11-27; Ramon: players who began
  *                          before it get it too): each is given once, the deck and its cards (not basic materials).
  *                          The bank logs it as gift:<deck>; a profile lists the ones it has had in `gifts`
@@ -32,6 +37,27 @@
   const STORY_REWARDS = { 'ch1:A': 'Claws of Guthix', 'ch1:B': 'Shield of Arrav', 'ch2:A': 'White Knight Armor', 'ch2:B': 'Cabbage Armor',
     'ch3:bow': 'Kinshra Shortbow', 'ch3:sword': 'Kinshra Sword', 'ch3:staff': 'Kinshra Battlestaff' };
   const GIFTS = ['Necromancy'];
+  // Player portraits: the outfits, in the Store's order. Earned ones (the 99 skillcapes, Act 1's Kinshra helm) will
+  // have price null: never sold.
+  const LOOK_COST = 100;
+  const OUTFITS = {
+    hooded: { name: 'Hooded', price: 0 },
+    bronze: { name: 'Bronze Armour', price: LOOK_COST },
+    leather: { name: 'Leather Armour', price: LOOK_COST },
+    wizard: { name: 'Wizard Robes', price: LOOK_COST },
+    necromancer: { name: 'Necromancer', price: LOOK_COST, one: true },
+  };
+  const FACES = ['A', 'B'], TONES = ['light', 'dark'];
+  // a look, cleaned: an outfit that exists, face A or B, tone light or dark (anything else: the defaults)
+  function cleanLook(l) {
+    l = l && typeof l === 'object' ? l : {};
+    return { face: FACES.includes(l.face) ? l.face : 'A', tone: TONES.includes(l.tone) ? l.tone : 'light',
+      outfit: Object.prototype.hasOwnProperty.call(OUTFITS, l.outfit) ? l.outfit : 'hooded' };
+  }
+  function lookKey(l) { l = cleanLook(l); return OUTFITS[l.outfit].one ? l.outfit : `${l.outfit}_${l.face}_${l.tone}`; }
+  // the outfits a list says are owned, cleaned: bought ones only (never the free ones), each once, in the Store's order
+  const buyable = (id) => Object.prototype.hasOwnProperty.call(OUTFITS, id) && OUTFITS[id].price > 0;
+  function ownedLooks(list) { const s = new Set(Array.isArray(list) ? list : []); return Object.keys(OUTFITS).filter((id) => buyable(id) && s.has(id)); }
 
   function make(CARDS, set1, decks, skills) {
     const rarityOf = (n) => (set1[n] ? set1[n].rarity : 'C');
@@ -92,17 +118,18 @@
         if (inPool.has(n) && !isBasic(n) && whole(k)) coll[n] = whole(k);
         else if (given[n] && whole(k)) coll[n] = Math.min(whole(k), given[n]);
       }
-      const gp = whole(p.gp), packs = whole(p.packs);
+      const gp = whole(p.gp), packs = whole(p.packs), looks = ownedLooks(p.looks);
+      const spent = looks.reduce((t, id) => t + OUTFITS[id].price, 0);
       let extra = 0;
       for (const [n, k] of Object.entries(coll)) if (inPool.has(n)) extra += Math.max(0, k - (START[n] || 0));
       if (extra > SLOTS.length * packs) why.push(`${extra} cards beyond the starter decks from ${packs} packs`);
-      if (gp + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP and ${packs} packs from ${duels} duels`);
-      return { ok: !why.length, why: why.join('; '), gp, coll, packs, story: story.filter((k) => coll[STORY_REWARDS[k]]) };
+      if (gp + spent + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP, ${packs} packs${looks.length ? ` and ${looks.length} outfits` : ''} from ${duels} duels`);
+      return { ok: !why.length, why: why.join('; '), gp, coll, packs, looks, story: story.filter((k) => coll[STORY_REWARDS[k]]) };
     }
-    return { POOL, BY_RARITY, roll, starter, gift, plausible, rarityOf, isBasic, STORY_REWARDS, GIFTS };
+    return { POOL, BY_RARITY, roll, starter, gift, plausible, rarityOf, isBasic, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, cleanLook, lookKey, ownedLooks, buyable };
   }
 
-  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, GIFTS };
+  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, FACES, TONES, cleanLook, lookKey, ownedLooks, buyable };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RSTCGPacks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

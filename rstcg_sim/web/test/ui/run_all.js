@@ -33,6 +33,7 @@ const tests = [
   ['accounts, several devices (accounts)', [T('accounts.js')]],
   ['the bank in the page (bank)', [T('bank.js')]],
   ['a starter deck added later, given once (gift)', [T('gift.js')]],
+  ['player portraits and the Store: bought offline and at the bank, shown in duels and online (looks)', [T('looks.js')]],
   ['Story Mode, in node (story_test)', [path.join(__dirname, '..', 'story_test.js')]],
   ['Story Mode, both roads (story)', [T('story.js')]],
   ['Story Mode chapter 2, both roads, from an old save (story2)', [T('story2.js')]],

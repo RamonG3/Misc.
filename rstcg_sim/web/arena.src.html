@@ -109,6 +109,26 @@ html.bigtext .mc-nm { font-size: 13px; padding: 4px 5px 3px; letter-spacing: -.0
 .np-pic > img:first-child { width: 46px; height: 46px; object-fit: contain; }
 .np-pic > svg.pi { width: 58px; height: 58px; margin-top: 2px; }
 .np-face { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; }
+.np-face > img.pt { display: block; width: 100%; height: 100%; }
+#stage .sthead img.pt { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; filter: none; }
+/* the Store's Icons tab: your portrait, its face and tone, and the outfits */
+.stab { height: 50px; padding: 0 26px; font-size: 19px; }
+.lkbig { position: relative; width: 380px; height: 380px; border-radius: 50%; background: #120d0a; box-shadow: 0 0 0 5px var(--gold), 0 0 0 9px rgba(0,0,0,.5), 0 0 60px rgba(243,210,122,.25), 0 24px 40px rgba(0,0,0,.7); overflow: hidden; }
+.lkbig > img.pt { display: block; width: 100%; height: 100%; }
+.lkf { width: 104px; height: 104px; padding: 0; border-radius: 50%; border: 3px solid rgba(201,165,75,.45); background: #120d0a; overflow: hidden; cursor: pointer; }
+.lkf > img.pt { display: block; width: 100%; height: 100%; }
+.lkf:hover { border-color: var(--gold-hi); }
+.lkf[aria-pressed="true"] { border-color: var(--gold-hi); box-shadow: 0 0 0 3px rgba(243,210,122,.35), 0 0 22px rgba(243,210,122,.45); }
+.lk { position: relative; width: 214px; height: 284px; padding: 18px 10px 14px; border-radius: 12px; border: 1.5px solid rgba(201,165,75,.45); background: #221a14; display: flex; flex-direction: column; align-items: center; gap: 12px; cursor: pointer; color: var(--cream); font-family: var(--body); }
+.lk:hover { border-color: var(--gold-hi); background: #2b2119; }
+.lk[aria-pressed="true"] { border: 2.5px solid var(--gold-hi); background: #2e2419; box-shadow: 0 0 22px rgba(243,210,122,.45); }
+.lk > img.pt, .lk > .lkph { width: 164px; height: 164px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px #5a4520, 0 8px 16px rgba(0,0,0,.6); }
+.lk.locked > img.pt { filter: saturate(.7) brightness(.8); }
+.lk > b { font-family: var(--display); font-size: 19px; color: var(--gold-hi); text-align: center; line-height: 1.15; }
+.lk > .lktag { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 14px; font-size: 14px; font-weight: 800; letter-spacing: .06em; background: rgba(0,0,0,.35); color: var(--muted); }
+.lk > .lktag.on { background: var(--gold); color: #1a1410; }
+.lk > .lktag.gp { color: var(--gold-hi); }
+.lk > .lktag img { width: 26px; height: 17px; object-fit: contain; }
 #stage .np-face .sthead { width: 100%; height: 100%; border: 0; border-radius: 50%; }
 #stage .np-face .sthead img { width: 112%; height: 112%; margin-top: 10%; }
 .np-nm { font-family: var(--display); font-weight: 700; font-size: 30px; color: var(--gold-hi); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -969,6 +989,7 @@ html, body { touch-action: manipulation; }
 <script>/*__STORY__*/</script>
 <script>/*__SKILLS__*/</script>
 <script>/*__SKILLART__*/</script>
+<script>/*__LOOKS__*/</script>
 <script>/*__VERSION__*/</script>
 <script>
 (function () {
@@ -2709,7 +2730,7 @@ html, body { touch-action: manipulation; }
     const kept = onlineGet().duel;
     const from = kept && kept.match === id && kept.state && Array.isArray(kept.log) && kept.seq <= v.seq && v.seq - kept.seq <= RF.MAX_STEPS ? kept : null;
     const g = odGame(from ? { rules: v.rules, state: from.state } : v);
-    const od = { match: id, you: v.you, opp: v.names[1 - v.you], seq: v.seq, pending: v.pending, result: v.result, strikes: v.strikes || [0, 0],
+    const od = { match: id, you: v.you, opp: v.names[1 - v.you], looks: Array.isArray(v.looks) ? v.looks : null, seq: v.seq, pending: v.pending, result: v.result, strikes: v.strikes || [0, 0],
       lates: (v.strikes || [0, 0]).slice(), deadline: v.deadline ? Date.parse(v.deadline) : null, offset: v.now ? Date.parse(v.now) - Date.now() : 0,
       chain: Promise.resolve(), jobs: 0, syncing: false, again: false, polled: Date.now(), dlPoll: 0, logTurn: null, entry: null, lift: null, lifting: null, net: 'ok', stopped: null };
     if (from) { g.log = from.log.slice(); od.logTurn = from.logTurn ?? null; od.seq = from.seq; od.state = from.state; od.quiet = from.seq < v.seq; }
@@ -2820,7 +2841,7 @@ html, body { touch-action: manipulation; }
     if (!d) { o.error = 'Pick a legal deck first.'; render(); return; }
     o.busy = true; o.error = ''; render();
     try {
-      const res = await ON.call('rematch', { match: o.match, deck: d.cards, cape: d.cape, version: VERSION });
+      const res = await ON.call('rematch', { match: o.match, deck: d.cards, cape: d.cape, version: VERSION, look: myLook() });
       if (ui.result !== r) return;
       if (res.started) { rematchGo(res.match); return; }
       o.again = 'waiting'; o.room = res.match;
@@ -2913,7 +2934,7 @@ html, body { touch-action: manipulation; }
     if (!d || ui.on.busy) return;
     ui.on.busy = true; render();
     try {
-      const r = await ON.call('challenge', { deck: d.cards, cape: d.cape, version: VERSION });
+      const r = await ON.call('challenge', { deck: d.cards, cape: d.cape, version: VERSION, look: myLook() });
       ui.on.busy = false;
       hubWait(r);
     } catch (e) { ui.on.busy = false; if (e.code === 'noname') { ui.screen = 'online'; ui.on.state = 'name'; render(); } else hubError(e); }
@@ -2923,7 +2944,7 @@ html, body { touch-action: manipulation; }
     if (!d || !j || ui.on.busy) return;
     ui.on.busy = true; ui.screen = 'online'; ui.on.state = 'joining'; render();
     try {
-      const r = await ON.call('join', { code: j.code, deck: d.cards, cape: d.cape, version: VERSION });
+      const r = await ON.call('join', { code: j.code, deck: d.cards, cape: d.cape, version: VERSION, look: myLook() });
       ui.on.busy = false; ui.on.join = null;
       runOnlineDuel(r.match);
     } catch (e) {
@@ -3353,6 +3374,35 @@ html, body { touch-action: manipulation; }
       <circle cx="20.6" cy="21.6" r="1.15" fill="${trim}"/><circle cx="27.4" cy="21.6" r="1.15" fill="${trim}"/>
       <circle cx="24" cy="36.6" r="2.3" fill="${trim}" stroke="${edge}" stroke-width=".8"/></svg>`;
   }
+  // ---------- player portraits (ICONS_BRIEF.md, 2026-11-30) ----------
+  // A portrait is a face (A or B), a skin tone (light or dark) and an outfit (packs.js OUTFITS): Ramon's paintings,
+  // packed by arena_looks.py into window.ARENA_LOOKS ('wizard_B_dark', 'necromancer'). The look you wear is a
+  // preference (profile.look, in the cloud save); the outfits you own are profile.looks (on a banked device, the
+  // bank's list: an outfit is bought at the server). Online, the other player sees your look (the server sends both
+  // seats' looks: view's `looks`). A bot wears one of the hooded faces, picked by the duel's seed: still never a
+  // hint about its deck. A page built without the paintings draws the old hooded stranger.
+  const LOOKS = window.ARENA_LOOKS || {};
+  const OUTFITS = RSTCGPacks.OUTFITS;
+  const HOODED = [['A', 'light'], ['A', 'dark'], ['B', 'light'], ['B', 'dark']].map(([face, tone]) => ({ face, tone, outfit: 'hooded' }));
+  const ownsOutfit = (id) => !!OUTFITS[id] && (!OUTFITS[id].price || (profile.looks || []).includes(id));
+  // the look you wear: the hood in place of an outfit you don't own (the server does the same online)
+  function myLook() { const l = RSTCGPacks.cleanLook(profile.look); if (!ownsOutfit(l.outfit)) l.outfit = 'hooded'; return l; }
+  const lookSrc = (look) => LOOKS[RSTCGPacks.lookKey(look)] || null;
+  function portrait(look, alt) { const src = lookSrc(look); return src ? `<img class="pt" src="${src}" alt="${esc(alt || '')}">` : ''; }
+  function seatLook(i) {
+    if (i === ui.you) return myLook();
+    const c = ui.config || {};
+    if (c.online) { const l = ui.od && ui.od.looks && ui.od.looks[i]; return l ? RSTCGPacks.cleanLook(l) : null; }
+    const mine = RSTCGPacks.lookKey({ ...myLook(), outfit: 'hooded' });
+    const opts = HOODED.filter((l) => RSTCGPacks.lookKey(l) !== mine);
+    let h = 0;
+    for (const ch of String(c.seed ?? '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return opts[h % opts.length];
+  }
+  function seatPic(i, you) {
+    const l = seatLook(i), pic = l && portrait(l, you ? 'Your portrait' : `${them().name}'s portrait`);
+    return pic ? `<div class="np-face">${pic}</div>` : playerIcon(i, you);
+  }
   // What the other side of the table is called: the bot's level name ("Guard"), or online the player's name.
   const oppName = () => them().name;
   // In a story duel the other side's plate shows the opponent's own chathead (the hood only if there's no picture).
@@ -3367,7 +3417,7 @@ html, body { touch-action: manipulation; }
     const cape = p.cape_name && AS.cape[p.cape_name] ? `<img src="${AS.cape[p.cape_name].src}" alt="Wearing ${esc(p.cape_name)}" style="position:absolute;right:-16px;bottom:-10px;height:42px">` : '';
     const chip = (inner) => `<span class="npc">${inner}</span>`;
     return `<div class="np" data-at="${i}:plate">
-      <div class="np-pic" style="box-shadow:0 0 0 3px ${you ? 'var(--gold)' : 'var(--bot)'},0 6px 14px rgba(0,0,0,.6);border-color:${you ? 'var(--gold-hi)' : 'var(--bot-hi)'}">${(!you && oppFace()) || playerIcon(i, you)}${cape}</div>
+      <div class="np-pic" style="box-shadow:0 0 0 3px ${you ? 'var(--gold)' : 'var(--bot)'},0 6px 14px rgba(0,0,0,.6);border-color:${you ? 'var(--gold-hi)' : 'var(--bot-hi)'}">${(!you && oppFace()) || seatPic(i, you)}${cape}</div>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div class="np-nm"${!you && oppName().length > 12 ? ` style="font-size:${oppName().length > 15 ? 22 : 25}px"` : ''}>${you ? 'You' : esc(oppName())}</div>
       <div style="display:flex;gap:6px;align-items:center">${chip(`${ICON.quest ? `<img src="${ICON.quest}" alt="">` : ''}<span style="color:var(--gold-hi)">${p.qp} QP</span>`)}
       ${chip(`<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><rect x="1" y="3" width="9" height="12" rx="1.5" fill="none" stroke="#cdbf9f" stroke-width="1.5"/><rect x="4" y="1" width="9" height="12" rx="1.5" fill="#2a2420" stroke="#cdbf9f" stroke-width="1.5"/></svg>${p.hand.length}${you ? '/' + g.rules.hand_max : ''}`)}</div></div></div>`;
@@ -3820,7 +3870,7 @@ html, body { touch-action: manipulation; }
         <button type="button" class="mi" data-do="online"${ON ? '' : ' disabled'}>${ICN.globe}Play Online${rec}</button>
         <div class="mipair"><button type="button" class="mi" data-do="decks">${ICN.decks}Decks<span class="side">${profile.decks.length}</span></button>
         <button type="button" class="mi" data-do="skills">${ICN.skills}Skills<span class="side">${totalLevel()}</span></button></div>
-        <button type="button" class="mi" data-do="packs">${ICN.packs}Packs<span class="side">${PACK_COST} GP</span></button>
+        <button type="button" class="mi" data-do="packs">${ICN.packs}Store<span class="side">PACKS · ICONS</span></button>
         <button type="button" class="mi" data-do="tutorial">${ICN.tut}Tutorial${profile.tutorialPack ? '' : '<span class="side free">FREE PACK</span>'}</button>
         <div class="mipair"><button type="button" class="mi" data-do="how">${ICN.book}How to Play</button>
         <button type="button" class="mi" data-do="settings">${ICN.gear}Settings</button></div>
@@ -4277,7 +4327,7 @@ html, body { touch-action: manipulation; }
   // { uid, bank: { gp, coll, packs, free, rev, at }, claims: [{ ref, result, pay }], packRef }.
   // =====================================================================================
   const BANK = 'rstcg-bank-v1';
-  const BANK_OWNS = ['gp', 'coll', 'packs'];
+  const BANK_OWNS = ['gp', 'coll', 'packs', 'looks'];
   const bk = { busy: null, again: false, force: false, timer: 0, retry: 0, state: 'idle', err: '', looked: 0 };
   function bankKept() { return store.get(BANK) || {}; }
   // (a bank about to be replaced by this device's progress counts: its numbers are on their way to the server)
@@ -4285,7 +4335,8 @@ html, body { touch-action: manipulation; }
   function bankSnapshot() {
     const p = profile;
     return { gp: p.gp, coll: p.coll, packs: p.packs, wins: p.wins, losses: p.losses, online: p.online || null, tutorialPack: !!p.tutorialPack,
-      story: { claimed: { ...storyData().claimed } }, gifts: Array.isArray(p.gifts) ? [...p.gifts] : [], skills: { xp: { ...skillsData().xp } } };
+      story: { claimed: { ...storyData().claimed } }, gifts: Array.isArray(p.gifts) ? [...p.gifts] : [], skills: { xp: { ...skillsData().xp } },
+      looks: Array.isArray(p.looks) ? [...p.looks] : [] };
   }
   // the bank's numbers onto this device: what the server has, plus the bot duels it hasn't heard about yet
   // A Story Mode reward on a banked device: kept for the server (rstcg-bank-v1's `story`) and shown at once, as
@@ -4312,13 +4363,14 @@ html, body { touch-action: manipulation; }
     const k = bankKept();
     if (!k.bank) return;
     const owed = (k.claims || []).reduce((s, c) => s + c.pay, 0) + (k.skill || []).reduce((s, key) => s + SK.gpOf(key), 0);
-    const was = JSON.stringify([profile.gp, profile.coll, profile.packs]);
+    const was = JSON.stringify([profile.gp, profile.coll, profile.packs, profile.looks]);
     profile.gp = k.bank.gp + owed; profile.coll = { ...k.bank.coll }; profile.packs = k.bank.packs;
+    if (Array.isArray(k.looks)) profile.looks = [...k.looks];         // the outfits owned (the bank's list, from `bank` and `look`)
     for (const key of k.story || []) { const c = RSTCGPacks.STORY_REWARDS[key]; if (c && !(k.bank.coll[c] > 0)) profile.coll[c] = 1; }   // a story reward not sent yet
     for (const key of k.skill || []) { const c = SK.cardOf(key); if (c && !(k.bank.coll[c] > 0)) profile.coll[c] = 1; }          // a skill card not sent yet
     if (k.bank.free) profile.tutorialPack = true;
     store.set(PROFILE, profile);                 // not saveProfile(): the bank's numbers don't go in the cloud save
-    if (!quiet && was !== JSON.stringify([profile.gp, profile.coll, profile.packs])
+    if (!quiet && was !== JSON.stringify([profile.gp, profile.coll, profile.packs, profile.looks])
       && ['menu', 'decks', 'packs', 'pick', 'account', 'summary'].includes(ui.screen) && !ui.intro) render();
   }
   function bankLater() {
@@ -4342,12 +4394,12 @@ html, body { touch-action: manipulation; }
           if (k.uid === a.uid && k.replace) {        // "keep this device's progress": the bank takes it too
             let r;
             try { r = await ON.call('replace', { snapshot: k.replace }); } catch (e) { if (e && e.code !== 'doubt') throw e; r = await ON.call('bank', {}); }
-            k = { uid: a.uid, bank: r.bank, claims: [] };
+            k = { uid: a.uid, bank: r.bank, claims: [], looks: r.looks };
             store.set(BANK, k);
           } else if (k.uid !== a.uid || !k.bank) {
             const r = await ON.call('bank', { snapshot: bankSnapshot() });
             if (!account() || account().uid !== a.uid) return;
-            k = { uid: a.uid, bank: r.bank, claims: [] };
+            k = { uid: a.uid, bank: r.bank, claims: [], looks: r.looks };
             store.set(BANK, k);
             if (r.doubt) odToast("This device's progress didn't add up, so the game server started you from the starter decks.");
           } else if ((k.claims || []).length) {
@@ -4374,7 +4426,7 @@ html, body { touch-action: manipulation; }
             const r = await ON.call('bank', {});
             const now = bankKept();
             if (now.uid !== a.uid) return;
-            store.set(BANK, { ...now, bank: r.bank });
+            store.set(BANK, { ...now, bank: r.bank, ...(Array.isArray(r.looks) ? { looks: r.looks } : {}) });
           }
           bankApply();
         } while (bk.again || bk.force);
@@ -4432,6 +4484,24 @@ html, body { touch-action: manipulation; }
       bankSync(true);
       return null;
     } finally { ui.packBusy = false; }
+  }
+
+  // An outfit for your portrait, bought at the server (100 GP, once ever). -> true when it's yours.
+  async function bankBuyLook(id) {
+    if (ui.lookBusy) return false;
+    ui.lookBusy = true; render();
+    try {
+      await bankSync();                          // its GP first: the bot duels it hasn't heard about
+      const r = await ON.call('look', { id });
+      store.set(BANK, { ...bankKept(), bank: r.bank, looks: r.looks });
+      bankApply(true);
+      return (profile.looks || []).includes(id);
+    } catch (e) {
+      odToast(e && e.code === 'net' ? "Outfits are bought from the game server, and it can't be reached. Check your connection and try again."
+        : e && e.code === 'op' ? "The game server doesn't sell outfits yet. Nothing was spent." : (e && e.message) || "The outfit couldn't be bought. Try again.");
+      bankSync(true);
+      return false;
+    } finally { ui.lookBusy = false; }
   }
 
   // ---------- what it looks like ----------
@@ -4861,7 +4931,7 @@ html, body { touch-action: manipulation; }
     if (!sp) return '';
     const faces = AS.face || {};
     let inner;
-    if (sp.you) inner = playerIcon(90, true);
+    if (sp.you) inner = portrait(myLook(), 'You') || playerIcon(90, true);
     else if (sp.face && faces[sp.face]) inner = `<img src="${faces[sp.face]}" alt="">`;
     else if (sp.face === 'Stranger') inner = hood('pis', '#e0303c', '#5a0a10', ['#2a1a22', '#0c0709']);
     else if (!sp.face) inner = '<b class="sth-q">?</b>';
@@ -5599,7 +5669,7 @@ html, body { touch-action: manipulation; }
   }
 
   // A level's GP and cards: through the bank on a banked device (shown at once, sent when it can be), else here.
-  // Returns the GP given. (Free packs wait on the Packs screen.)
+  // Returns the GP given. (Free packs wait in the Store.)
   function skillsGive(keys) {
     const paid = keys.filter((k) => SK.gpOf(k) || SK.cardOf(k));
     const gp = paid.reduce((t, k) => t + SK.gpOf(k), 0);
@@ -5666,7 +5736,7 @@ html, body { touch-action: manipulation; }
     const packs = k.rewards.some((w) => SK.REWARDS[w.level].packs);
     const cards = k.rewards.some((w) => w.card);
     return `${left}<div class="rxpanel gold" style="right:70px;top:110px"><span class="lbl" style="color:var(--gold-hi)">Level rewards</span>${got}
-      ${packs ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">Free packs wait on the Packs screen.</span>' : ''}
+      ${packs ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">Free packs wait in the Store.</span>' : ''}
       ${cards ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">A new card for your collection. Only skills give it.</span>' : ''}</div>`;
   }
 
@@ -5992,10 +6062,10 @@ html, body { touch-action: manipulation; }
     }
     return `<div class="table"></div>${topBar('My Decks', `${decks.length} deck${decks.length === 1 ? '' : 's'}`, 'menu')}${tools}${grid}${detail}`;
   }
-  function topBar(title, sub, back) {
+  function topBar(title, sub, back, mid) {
     return `<div style="position:absolute;left:60px;top:34px;right:60px;display:flex;align-items:center;gap:20px">
       <button type="button" class="btn-d" data-do="${back}" style="width:52px;height:52px" aria-label="Back">${ICN.back}</button>
-      <span class="ttl" style="font-size:40px">${title}</span>${sub ? `<span class="lbl" style="margin-left:8px">${sub}</span>` : ''}<span style="margin-left:auto">${gpChip(22)}</span></div>`;
+      <span class="ttl" style="font-size:40px">${title}</span>${mid || ''}${sub ? `<span class="lbl" style="margin-left:8px">${sub}</span>` : ''}<span style="margin-left:auto">${gpChip(22)}</span></div>`;
   }
 
   // ---------- Deck editor ----------
@@ -6278,7 +6348,51 @@ html, body { touch-action: manipulation; }
         <span style="font-size:${13 * s}px;font-weight:800;letter-spacing:.24em;color:var(--muted)">${PACK_SLOTS.length} CARDS</span></div>
       <div class="pk-sheen"></div></div>`;
   }
+  // ---------- the Store: packs, and the outfits for your portrait (ICONS_BRIEF.md) ----------
+  function storeTabs() {
+    const t = ui.storeTab === 'icons' ? 'icons' : 'packs';
+    const b = (id, label) => `<button type="button" class="btn-d stab" role="tab" data-do="storetab" data-v="${id}" aria-selected="${t === id}" aria-pressed="${t === id}">${label}</button>`;
+    return `<div role="tablist" aria-label="Store" style="display:flex;gap:8px;margin-left:14px">${b('packs', 'Packs')}${b('icons', 'Icons')}</div>`;
+  }
+  function iconsHTML() {
+    const look = myLook(), tryOn = ui.lookTry && OUTFITS[ui.lookTry] && !ownsOutfit(ui.lookTry) ? ui.lookTry : null;
+    const shown = { ...look, outfit: tryOn || look.outfit }, o = OUTFITS[shown.outfit];
+    const big = portrait(shown, 'Your portrait') || playerIcon(91, true);
+    const asFace = (l) => (OUTFITS[l.outfit].one ? { ...l, outfit: 'hooded' } : l);        // a covered face: show it hooded
+    const faceBtn = (face, label) => `<button type="button" class="lkf" data-do="lookface" data-v="${face}" aria-pressed="${look.face === face}" aria-label="${label}">${portrait(asFace({ ...shown, face }), '')}</button>`;
+    const toneBtn = (tone, label) => `<button type="button" class="lkf" data-do="looktone" data-v="${tone}" aria-pressed="${look.tone === tone}" aria-label="${label}">${portrait(asFace({ ...shown, tone }), '')}</button>`;
+    const gpImg = ICON.gp50 ? `<img src="${ICON.gp50}" alt="">` : '';
+    const tiles = Object.entries(OUTFITS).filter(([, x]) => x.price !== null).map(([id, x]) => {
+      const own = ownsOutfit(id), on = look.outfit === id;
+      const tag = on ? '<span class="lktag on">WEARING</span>' : own ? '<span class="lktag">OWNED · WEAR</span>' : `<span class="lktag gp">${gpImg}${x.price} GP</span>`;
+      return `<button type="button" class="lk${own ? '' : ' locked'}" data-do="lookpick" data-v="${id}" aria-pressed="${(tryOn || look.outfit) === id}" aria-label="${esc(x.name)}${on ? ', wearing' : own ? ', owned' : `, ${x.price} GP`}">
+        ${portrait({ ...look, outfit: id }, '') || '<span class="lkph" style="background:#120d0a"></span>'}<b>${esc(x.name)}</b>${tag}</button>`;
+    }).join('');
+    let bar;
+    if (tryOn) {
+      const price = OUTFITS[tryOn].price, can = profile.gp >= price;
+      bar = `<span style="font-size:22px;font-weight:700">Trying on <b style="font-family:var(--display);color:var(--gold-hi)">${esc(OUTFITS[tryOn].name)}</b></span>
+        ${can ? `<button type="button" class="btn-g" data-do="buylook" style="margin-left:auto;height:72px;padding:0 30px;font-size:26px;gap:12px" ${ui.lookBusy ? 'disabled' : ''}>BUY<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:24px;background:rgba(0,0,0,.35);font-size:22px">${ICON.gp50 ? `<img src="${ICON.gp50}" alt="" style="width:34px;height:22px;object-fit:contain">` : ''}${price}</span></button>`
+        : `<span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:#3a1712;border:1.5px solid var(--hurt);color:#ffb4a2;font-weight:800;font-size:17px">Need ${price - profile.gp} more GP</span>`}
+        <button type="button" class="btn-d" data-do="lookpick" data-v="${look.outfit}" style="height:52px;padding:0 18px;font-size:16px">Take it off</button>`;
+    } else bar = `<span style="font-size:20px;font-weight:700;color:var(--muted)">Pick an outfit to try it on. Each one is yours for ${RSTCGPacks.LOOK_COST} GP, and you can change back any time.</span>`;
+    return `<div class="table"></div>${boxed(`
+      <div style="position:absolute;left:110px;top:150px;width:520px;display:flex;flex-direction:column;align-items:center;gap:22px">
+        <div class="lkbig">${big}</div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="ttl" style="font-size:34px">${esc(o.name)}</span>
+          <span class="lbl">${tryOn ? 'TRYING ON' : 'YOUR PORTRAIT'}</span></div>
+        <div style="display:flex;gap:44px;align-items:flex-start">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px"><span class="lbl">Face</span><div style="display:flex;gap:12px">${faceBtn('A', 'Face A')}${faceBtn('B', 'Face B')}</div></div>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px"><span class="lbl">Skin tone</span><div style="display:flex;gap:12px">${toneBtn('light', 'Lighter skin')}${toneBtn('dark', 'Darker skin')}</div></div></div>
+        ${o.one ? '<span style="font-size:16px;font-weight:700;color:var(--faint);text-align:center">This outfit hides the face. Your face and tone show again with any other outfit.</span>' : ''}</div>
+      <div style="position:absolute;left:760px;top:150px;width:1040px;display:flex;flex-direction:column;gap:18px">
+        <span class="lbl">Outfits</span>
+        <div style="display:grid;grid-template-columns:repeat(4,214px);gap:24px">${tiles}</div>
+        <div class="panel" style="margin-top:10px;min-height:104px;padding:16px 26px;display:flex;align-items:center;gap:18px">${bar}</div>
+        <span style="font-size:16px;font-weight:700;color:var(--faint)">Your portrait sits on your nameplate in every duel. Online, the other player sees it too.</span></div>`)}${topBar('Store', '', 'menu', storeTabs())}`;
+  }
   function packsHTML() {
+    if (ui.storeTab === 'icons') return iconsHTML();
     const can = profile.gp >= PACK_COST;
     const backs = (n, col, glow, big) => Array.from({ length: n }, () => `<img class="mb" src="${CREST}" alt="" style="${big ? 'width:52px;height:72px;' : ''}box-shadow:0 0 0 ${big ? 3 : 2}px ${col}${glow ? `,0 0 ${big ? 16 : 10}px ${glow}` : ''}">`).join('');
     const inside = `<div class="panel" style="padding:24px 28px;display:flex;flex-direction:column;gap:18px"><span class="lbl">What's inside</span>
@@ -6303,7 +6417,7 @@ html, body { touch-action: manipulation; }
         ${inside}${buy}
         ${skillPacksOwed().length ? `<div style="display:flex;align-items:center;gap:20px"><button type="button" class="btn-g" data-do="skillpack" style="height:64px;padding:0 26px;font-size:22px;gap:12px" ${ui.packBusy ? 'disabled' : ''}>${ICN.skills}Open a free pack</button>
           <span style="font-size:17px;font-weight:800;color:var(--muted)">${skillPacksOwed().length} from your skill levels</span></div>` : ''}
-        ${profile.lastPack ? '<button type="button" class="btn-d" data-do="lastpack" style="align-self:flex-start;height:44px;padding:0 16px;font-size:14px">See your last pack</button>' : ''}</div>`)}${topBar('Packs', `${profile.packs || 0} opened`, 'menu')}`;
+        ${profile.lastPack ? '<button type="button" class="btn-d" data-do="lastpack" style="align-self:flex-start;height:44px;padding:0 16px;font-size:14px">See your last pack</button>' : ''}</div>`)}${topBar('Store', `${profile.packs || 0} packs opened`, 'menu', storeTabs())}`;
   }
 
   // ---------- show-off screens (packs, pack opening, pack summary, results) ----------
@@ -6990,7 +7104,26 @@ html, body { touch-action: manipulation; }
         ui.screen = e.back === 'pick' || e.back === 'result' ? e.back : 'decks'; if (e.id) ui.deckSel = e.id; ui.ed = null; break;
       }
       // --- packs ---
-      case 'packs': ui.screen = 'packs'; ui.pack = null; break;
+      case 'packs': ui.screen = 'packs'; ui.pack = null; ui.storeTab = v === 'icons' ? 'icons' : 'packs'; ui.lookTry = null; break;
+      case 'storetab': ui.storeTab = v === 'icons' ? 'icons' : 'packs'; ui.lookTry = null; break;
+      case 'lookface': if (RSTCGPacks.FACES.includes(v)) { profile.look = { ...myLook(), face: v }; saveProfile(); } break;
+      case 'looktone': if (RSTCGPacks.TONES.includes(v)) { profile.look = { ...myLook(), tone: v }; saveProfile(); } break;
+      case 'lookpick': {
+        if (!OUTFITS[v]) break;
+        if (ownsOutfit(v)) { if (myLook().outfit !== v) sfx('add'); profile.look = { ...myLook(), outfit: v }; ui.lookTry = null; saveProfile(); }
+        else ui.lookTry = ui.lookTry === v ? null : v;
+        break;
+      }
+      case 'buylook': {
+        const id = ui.lookTry, price = id && OUTFITS[id] ? OUTFITS[id].price : 0;
+        if (!price || ownsOutfit(id) || ui.lookBusy) break;
+        const wear = () => { profile.look = { ...myLook(), outfit: id }; ui.lookTry = null; saveProfile(); sfx('coins'); };
+        if (banked()) { bankBuyLook(id).then((ok) => { if (ok) wear(); render(); }); return; }
+        if (profile.gp < price) break;
+        profile.gp -= price; profile.looks = RSTCGPacks.ownedLooks([...(profile.looks || []), id]);
+        wear();
+        break;
+      }
       case 'skills': ui.screen = 'skills'; break;
       case 'skillpack': {                       // a skill level's free pack (SKILLS_BRIEF.md)
         const key = skillPacksOwed()[0];
@@ -7025,7 +7158,7 @@ html, body { touch-action: manipulation; }
         if (!ui.confirmReset) { ui.confirmReset = true; break; }
         if (banked()) {                          // the bank is reset at the server first: offline, nothing changes
           ON.call('reset').then((r) => {
-            store.set(BANK, { uid: account().uid, bank: r.bank, claims: [] });
+            store.set(BANK, { uid: account().uid, bank: r.bank, claims: [], looks: r.looks });
             Object.assign(profile, { gp: START_GP, wins: 0, losses: 0 }, starterState(), { packs: 0, lastPack: null, tutorial: null, tutorialPack: false, tips: {}, gifts: [...RSTCGPacks.GIFTS] }); saveProfile();
             bankApply(true);
             ui.confirmReset = false; ui.setup.youDeck = profile.decks[0].id; render();

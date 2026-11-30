@@ -57,6 +57,8 @@ parts = {
     # the skills' icons and level-up jingles (arena_skills.py, from art/skills); a page built without them shows
     # a plain badge for an icon and plays the synthesized level-up fanfare
     "/*__SKILLART__*/": read("arena_skills.js") if os.path.exists(os.path.join(HERE, "arena_skills.js")) else "window.ARENA_SKILLS = {icons: {}, jingles: {}};",
+    # the player portraits (arena_looks.py, from art/looks); a page built without them draws the old hooded stranger
+    "/*__LOOKS__*/": read("arena_looks.js") if os.path.exists(os.path.join(HERE, "arena_looks.js")) else "window.ARENA_LOOKS = {};",
     "/*__VERSION__*/": "window.RSTCG_VERSION = %s;" % json.dumps(version_stamp()),
     "/*__ENGINESYNC__*/": engine_without_waiting(read("engine.js")),
     "/*__BOTLEVELS__*/": read("bot_levels.js"),
@@ -71,4 +73,5 @@ open(out, "w").write(src)
 sounds = json.loads(parts["/*__SOUNDS__*/"][len("window.ARENA_SOUNDS = "):-1])
 skill_art = parts["/*__SKILLART__*/"]
 jingles = skill_art.count("data:audio/")
-print(out, len(src) // 1024, "KB", "version", version_stamp(), "|", len(sounds), "recorded sounds (spells, runes and prayers)", "|", jingles, "level-up jingles")
+looks = parts["/*__LOOKS__*/"].count("data:image/")
+print(out, len(src) // 1024, "KB", "version", version_stamp(), "|", len(sounds), "recorded sounds (spells, runes and prayers)", "|", jingles, "level-up jingles", "|", looks, "portraits")

@@ -63,6 +63,18 @@ await one(`select public.bank_apply($1, 'story:ch1:B', 'story-kept', 0, null, 0,
 r = await one(`select public.bank_story_refs($1)`, [A]);
 ok(JSON.stringify(r) === '["story:ch1:A","story:ch1:B"]', 'the roads that gave a card: ' + JSON.stringify(r));
 ok(JSON.stringify(await one(`select public.bank_story_refs($1)`, [B])) === '[]', 'no roads: []');
+// player portraits: an outfit bought once ever; the ones owned, for the function to list
+r = await one(`select public.bank_apply($1, 'look:wizard', 'look', -100, null, 0, false)`, [A]);
+ok(!r.ok && r.why === 'short', 'an outfit needs 100 GP: ' + JSON.stringify(r));
+await one(`select public.bank_apply($1, 'skill:lk', 'skill', 100, null, 0, false)`, [A]);
+r = await one(`select public.bank_apply($1, 'look:leather', 'look', -100, null, 0, false)`, [A]);
+ok(r.ok, 'outfit bought with GP: ' + JSON.stringify(r));
+r = await one(`select public.bank_apply($1, 'look:leather', 'look', -100, null, 0, false)`, [A]);
+ok(r.again, 'an outfit is paid for once');
+await one(`select public.bank_apply($1, 'look:bronze', 'look-kept', 0, null, 0, false)`, [A]);
+r = await one(`select public.bank_look_refs($1)`, [A]);
+ok(r.includes('look:leather') && r.includes('look:bronze') && !r.includes('story:ch1:A'), 'the outfits owned: ' + JSON.stringify(r));
+ok(JSON.stringify(await one(`select public.bank_look_refs($1)`, [B])) === '[]', 'no outfits: []');
 // online payout through duel_append
 await one(`select public.bank_open($1, 0, '{}', 0, false, 'starter')`, [B]);
 await db.exec(`reset role`);
