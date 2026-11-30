@@ -88,6 +88,10 @@ const fails = [];
     await A('skills'); await page.waitForTimeout(400); await look('skills');
     await page.evaluate(() => { window.__arena.profile.skills = { xp: {}, got: [], opened: [] }; });
     await A('menu'); await A('packs'); await page.waitForTimeout(400); await look('packs');
+    await A('storetab', 'icons'); await page.waitForTimeout(400); await look('store-icons');
+    await A('storetab', 'themes'); await page.waitForTimeout(400); await look('store-themes');
+    await A('themepick', 'zaros'); await page.waitForTimeout(300); await look('store-themes-trying');
+    await A('storetab', 'packs');
     await A('buypack'); await page.waitForTimeout(600); await A('revealall'); await page.waitForTimeout(1200); await look('pack-open');
     await A('packsum'); await page.waitForTimeout(400); await look('pack-summary');
     // Story Mode: the Story screen, a line, the longest choice, the map, a duel waiting, a lost duel, a reward,

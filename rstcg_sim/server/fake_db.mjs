@@ -127,6 +127,9 @@ export function makeDb({ now = () => Date.now(), uuid = () => crypto.randomUUID(
     bank_story_refs({ p_user }) {                           // public.bank_story_refs (Story Mode)
       return [...logOf(p_user).entries()].filter(([ref, l]) => ['story', 'story-kept'].includes(l.kind) && ref.startsWith('story:')).map(([ref]) => ref).sort();
     },
+    bank_kind_refs({ p_user, p_kind }) {                    // public.bank_kind_refs (colour themes, and any kind after)
+      return [...logOf(p_user).entries()].filter(([ref, l]) => [p_kind, `${p_kind}-kept`].includes(l.kind) && ref.startsWith(`${p_kind}:`)).map(([ref]) => ref).sort();
+    },
     bank_look_refs({ p_user }) {                            // public.bank_look_refs (player portraits)
       return [...logOf(p_user).entries()].filter(([ref, l]) => ['look', 'look-kept'].includes(l.kind) && ref.startsWith('look:')).map(([ref]) => ref).sort();
     },

@@ -18,6 +18,9 @@
  *                          price 0: everyone has it; one: a single painting (the face is covered), else one per face
  *                          (A, B) and tone (light, dark). Bought once each for LOOK_COST; the bank logs look:<id>.
  *                          A profile lists the ones it owns in `looks`; P.plausible counts what they cost
+ *   THEMES                 the colour themes (THEMES_BRIEF.md, 2026-11-30): { id: { name, note, price } }. Classic is free;
+ *                          the rest THEME_COST each, once; the bank logs theme:<id>; a profile lists them in `themes`
+ *   ownedThemes(list)      a list of theme ids cleaned to the bought ones; cleanTheme(id) -> an id that exists
  *   lookKey(look)          the portrait to show for { face, tone, outfit } ('wizard_A_light', 'necromancer')
  *   GIFTS                  starter decks added after the game began (Necromancy, 2026-11-27; Ramon: players who began
  *                          before it get it too): each is given once, the deck and its cards (not basic materials).
@@ -48,6 +51,27 @@
     necromancer: { name: 'Necromancer', price: LOOK_COST, one: true },
   };
   const FACES = ['A', 'B'], TONES = ['light', 'dark'];
+  // Colour themes (THEMES_BRIEF.md, 2026-11-30): the Store's third tab. Bought once each for THEME_COST, logged
+  // theme:<id>; a profile lists the ones it owns in `themes`, and wears one (`theme`, a preference). Classic is free.
+  // The colours themselves are in web/themes.py; a theme here must have a palette there.
+  const THEME_COST = 100;
+  const THEMES = {
+    classic: { name: 'Classic', note: 'Gold on dark wood, as the Arena has always looked.', price: 0 },
+    necromancy: { name: 'Necromancy', note: 'Violet and teal, after the skill.', price: THEME_COST },
+    dungeon: { name: 'The Dungeon', note: 'Red, black and white, for RPG Dungeons.', price: THEME_COST },
+    ranged: { name: 'Ranged', note: 'Olive and copper, after the skill cape.', price: THEME_COST },
+    magic: { name: 'Magic', note: 'Slate and indigo, after the skill cape.', price: THEME_COST },
+    firecape: { name: 'Fire Cape', note: 'Ember and gold, after the TzHaar cape.', price: THEME_COST },
+    saradomin: { name: 'Saradomin', note: 'Silver, royal blue and gold, after the god of order.', price: THEME_COST },
+    guthix: { name: 'Guthix', note: 'Forest, bark and amber, after the god of balance.', price: THEME_COST },
+    zamorak: { name: 'Zamorak', note: 'Crimson and gold on black, after the god of chaos.', price: THEME_COST },
+    zaros: { name: 'Zaros', note: 'Indigo, gold and verdigris, after the Empty Lord.', price: THEME_COST },
+  };
+  const has = (o, id) => typeof id === 'string' && Object.prototype.hasOwnProperty.call(o, id);
+  const themeBuyable = (id) => has(THEMES, id) && THEMES[id].price > 0;
+  // the themes a list says are owned, cleaned: bought ones only (never Classic), each once, in the Store's order
+  function ownedThemes(list) { const s = new Set(Array.isArray(list) ? list : []); return Object.keys(THEMES).filter((id) => themeBuyable(id) && s.has(id)); }
+  const cleanTheme = (id) => (has(THEMES, id) ? id : 'classic');
   // a look, cleaned: an outfit that exists, face A or B, tone light or dark (anything else: the defaults)
   function cleanLook(l) {
     l = l && typeof l === 'object' ? l : {};
@@ -118,18 +142,20 @@
         if (inPool.has(n) && !isBasic(n) && whole(k)) coll[n] = whole(k);
         else if (given[n] && whole(k)) coll[n] = Math.min(whole(k), given[n]);
       }
-      const gp = whole(p.gp), packs = whole(p.packs), looks = ownedLooks(p.looks);
-      const spent = looks.reduce((t, id) => t + OUTFITS[id].price, 0);
+      const gp = whole(p.gp), packs = whole(p.packs), looks = ownedLooks(p.looks), themes = ownedThemes(p.themes);
+      const spent = looks.reduce((t, id) => t + OUTFITS[id].price, 0) + themes.reduce((t, id) => t + THEMES[id].price, 0);
       let extra = 0;
       for (const [n, k] of Object.entries(coll)) if (inPool.has(n)) extra += Math.max(0, k - (START[n] || 0));
       if (extra > SLOTS.length * packs) why.push(`${extra} cards beyond the starter decks from ${packs} packs`);
-      if (gp + spent + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP, ${packs} packs${looks.length ? ` and ${looks.length} outfits` : ''} from ${duels} duels`);
-      return { ok: !why.length, why: why.join('; '), gp, coll, packs, looks, story: story.filter((k) => coll[STORY_REWARDS[k]]) };
+      if (gp + spent + PACK_COST * Math.max(0, packs - 1 - rewardPacks) > PAY.win * duels + SLACK_GP + rewardGP) why.push(`${gp} GP, ${packs} packs${looks.length ? ` and ${looks.length} outfits` : ''}${themes.length ? ` and ${themes.length} themes` : ''} from ${duels} duels`);
+      return { ok: !why.length, why: why.join('; '), gp, coll, packs, looks, themes, story: story.filter((k) => coll[STORY_REWARDS[k]]) };
     }
-    return { POOL, BY_RARITY, roll, starter, gift, plausible, rarityOf, isBasic, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, cleanLook, lookKey, ownedLooks, buyable };
+    return { POOL, BY_RARITY, roll, starter, gift, plausible, rarityOf, isBasic, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, cleanLook, lookKey, ownedLooks, buyable,
+      THEMES, THEME_COST, ownedThemes, themeBuyable, cleanTheme };
   }
 
-  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, FACES, TONES, cleanLook, lookKey, ownedLooks, buyable };
+  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, FACES, TONES, cleanLook, lookKey, ownedLooks, buyable,
+    THEMES, THEME_COST, ownedThemes, themeBuyable, cleanTheme };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RSTCGPacks = api;
 })(typeof window !== 'undefined' ? window : globalThis);

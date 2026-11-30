@@ -72,7 +72,7 @@ const bankOf = async (uid) => (await db()).bank.find((b) => b.user_id === uid);
     await lou.A(() => { const p = window.__arena.profile; p.gp = 250; p.wins = 3; window.__arena.render(); });
     ok(/Store/.test(await lou.page.locator('[data-do="packs"]').textContent()), 'the menu says Store');
     await lou.click('[data-do="packs"]');
-    ok(await lou.page.locator('[data-do="buypack"]').count() === 1 && await lou.page.locator('[data-do="storetab"]').count() === 2, 'the Store opens on Packs, with two tabs');
+    ok(await lou.page.locator('[data-do="buypack"]').count() === 1 && await lou.page.locator('[data-do="storetab"]').count() === 3, 'the Store opens on Packs, with three tabs');
     await lou.shot('01_store_packs');
     await lou.click('[data-do="storetab"][data-v="icons"]');
     ok(await lou.page.locator('.lk').count() === 5, `five outfits (${await lou.page.locator('.lk').count()})`);

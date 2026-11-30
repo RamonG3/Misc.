@@ -121,6 +121,9 @@ const tick = () => new Promise((r) => setImmediate(r));
     check('merge: gifts had on either side stay had', JSON.stringify(g.gifts) === '["Necromancy"]' && JSON.stringify(g2.gifts) === '["Necromancy"]' && g3.gifts.length === 3);
     const lk = C.merge({ looks: [], look: { face: 'A', tone: 'light', outfit: 'hooded' } }, { looks: ['wizard'], look: { face: 'B', tone: 'dark', outfit: 'wizard' } }, { looks: ['leather'], look: { face: 'A', tone: 'light', outfit: 'hooded' } });
     check('merge: outfits bought on either side stay owned; the look chosen here wins', JSON.stringify(lk.looks.sort()) === '["leather","wizard"]' && lk.look.outfit === 'wizard');
+    const th = C.merge({ themes: [], theme: 'classic' }, { themes: ['zaros'], theme: 'zaros' }, { themes: ['guthix'], theme: 'classic' });
+    const th2 = C.merge({ themes: [], theme: 'classic' }, { themes: [], theme: 'classic' }, { themes: ['guthix'], theme: 'guthix' });
+    check('merge: themes bought on either side stay owned; the theme worn goes by the usual rule', JSON.stringify(th.themes.sort()) === '["guthix","zaros"]' && th.theme === 'zaros' && th2.theme === 'guthix' && JSON.stringify(th2.themes) === '["guthix"]');
     // Story Mode: rewards and finished roads add up from both; where you are goes by the usual rule
     const sb = { story: { main: { ch: 'ch1', node: 'swamp', i: 3 }, roads: { ch1: [] }, claimed: {} } };
     const sl = clone(sb); sl.story.main.i = 9; sl.story.roads.ch1 = ['A']; sl.story.claimed['ch1:A'] = 'Claws of Guthix';

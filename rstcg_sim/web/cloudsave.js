@@ -15,6 +15,7 @@
  *       onlinePaid                          both lists (so an online duel pays once per account)
  *       gifts                               both lists (a starter deck added later is given once per player)
  *       looks                               both lists (the portraits' outfits owned: bought once, never lost)
+ *       themes                              both lists (the colour themes owned: bought once, never lost)
  *       skills                              xp: each skill, theirs plus what was gained here; got and opened (the
  *                                           level rewards given, the free packs opened): both lists (skills.js)
  *       anything else                       ours if it changed here, otherwise theirs
@@ -141,6 +142,7 @@
       else if (k === 'onlinePaid') out.onlinePaid = [...new Set([...list(R.onlinePaid), ...list(L.onlinePaid)])].slice(-PAID_KEPT);
       else if (k === 'gifts') out.gifts = [...new Set([...list(R.gifts), ...list(L.gifts)])];
       else if (k === 'looks') out.looks = [...new Set([...list(R.looks), ...list(L.looks)])];
+      else if (k === 'themes') out.themes = [...new Set([...list(R.themes), ...list(L.themes)])];
       else if (k === 'skills') out.skills = skills(obj(B.skills), obj(L.skills), obj(R.skills));
       else if (!same(L[k], B[k])) { if (L[k] !== undefined) out[k] = L[k]; }           // changed here: ours
       else if (R[k] !== undefined) out[k] = R[k];                                      // otherwise theirs

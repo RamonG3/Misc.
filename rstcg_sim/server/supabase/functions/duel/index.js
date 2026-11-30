@@ -38,6 +38,9 @@
 //                                    once ever (look:<id>). `bank` answers carry `looks` too: the outfits owned (a reset
 //                                    keeps them). A deck taken online carries the player's look ({ face, tone, outfit }),
 //                                    shown to the other player (view's `looks`); an outfit not owned shows as the hood.
+//   theme { id: 'zaros' }         -> { bank, themes }      buy a colour theme (packs.js THEMES, THEMES_BRIEF.md): 100 GP,
+//                                    once ever (theme:<id>). `bank`, `replace` and `reset` answers carry `themes` too (the
+//                                    themes owned; a reset keeps them). A theme is never shown to the other player.
 // Online duels are paid by the database as the result is recorded (duel_append), and a deck taken online must
 // be one you own (challenge, join, rematch).
 //
@@ -199,7 +202,7 @@ async function openBank(uid, snapshot) {
   const v = how === 'starter' ? { gp: 0, coll: P.starter().coll, packs: 0 } : c;
   const bank = await rpc('bank_open', { p_user: uid, p_gp: v.gp, p_coll: v.coll, p_packs: v.packs,
     p_free: how !== 'starter' && !!from.tutorialPack, p_how: how });
-  if (how !== 'starter') { await storyKept(uid, c.story); await looksKept(uid, c.looks); }
+  if (how !== 'starter') { await storyKept(uid, c.story); await looksKept(uid, c.looks); await themesKept(uid, c.themes); }
   // the starter decks hold every gift already; progress that says it had one (its `gifts`) holds that one
   const had2 = how === 'starter' ? PK.GIFTS : Array.isArray(from.gifts) ? from.gifts : [];
   const b2 = await gifts(uid, bank, had2);
@@ -236,6 +239,14 @@ async function looksOf(uid) {
 }
 async function looksKept(uid, ids) {
   for (const id of PK.ownedLooks(ids)) await rpc('bank_apply', { p_user: uid, p_ref: `look:${id}`, p_kind: 'look-kept', p_gp: 0, p_cards: null, p_packs: 0, p_free: false });
+}
+// the colour themes a player owns (bought, or brought in by their own progress): ids, in the Store's order
+async function themesOf(uid) {
+  const refs = (await rpc('bank_kind_refs', { p_user: uid, p_kind: 'theme' })) || [];
+  return PK.ownedThemes(refs.map((r) => r.slice('theme:'.length)));
+}
+async function themesKept(uid, ids) {
+  for (const id of PK.ownedThemes(ids)) await rpc('bank_apply', { p_user: uid, p_ref: `theme:${id}`, p_kind: 'theme-kept', p_gp: 0, p_cards: null, p_packs: 0, p_free: false });
 }
 // the look a player brings to an online duel: cleaned, and the hood if they don't own the outfit
 async function lookFor(uid, look) {
@@ -340,7 +351,7 @@ const OPS = {
   },
   async bank(uid, b) {
     const r = await openBank(uid, b.snapshot);
-    return { ...r, looks: await looksOf(uid) };
+    return { ...r, looks: await looksOf(uid), themes: await themesOf(uid) };
   },
   async look(uid, b) {
     const id = typeof b.id === 'string' ? b.id : '';
@@ -352,6 +363,17 @@ const OPS = {
       throw new Oops(r.why || 'bank', 'Please try again.', 409);
     }
     return { bank: r.bank, looks: await looksOf(uid) };
+  },
+  async theme(uid, b) {
+    const id = typeof b.id === 'string' ? b.id : '';
+    if (!PK.themeBuyable(id)) throw new Oops('bad', 'Unknown request.');
+    await bankOrOops(uid);
+    const r = await rpc('bank_apply', { p_user: uid, p_ref: `theme:${id}`, p_kind: 'theme', p_gp: -PK.THEMES[id].price, p_cards: null, p_packs: 0, p_free: false });
+    if (!r.ok) {
+      if (r.why === 'short') throw new Oops('short', `That theme costs ${PK.THEMES[id].price} GP.`, 409);
+      throw new Oops(r.why || 'bank', 'Please try again.', 409);
+    }
+    return { bank: r.bank, themes: await themesOf(uid) };
   },
   async earn(uid, b) {
     const claims = Array.isArray(b.claims) ? b.claims.slice(0, MAX_CLAIMS) : [];
@@ -389,12 +411,13 @@ const OPS = {
     const bank = await rpc('bank_set', { p_user: uid, p_ref: `replace:${Date.now()}`, p_kind: 'replace', p_gp: c.gp, p_coll: await withStory(uid, c.coll, c.story), p_packs: c.packs, p_free: free });
     await storyKept(uid, c.story);
     await looksKept(uid, c.looks);
-    return { bank, looks: await looksOf(uid) };
+    await themesKept(uid, c.themes);
+    return { bank, looks: await looksOf(uid), themes: await themesOf(uid) };
   },
   async reset(uid) {      // the story's rewards are kept: finishing a road again never gives its card twice
     const coll = await withStory(uid, P.starter().coll, []);
     const bank = await rpc('bank_set', { p_user: uid, p_ref: `reset:${Date.now()}`, p_kind: 'reset', p_gp: 0, p_coll: coll, p_packs: 0, p_free: false });
-    return { bank: await gifts(uid, bank, PK.GIFTS), looks: await looksOf(uid) };          // the starter decks hold every gift; outfits stay
+    return { bank: await gifts(uid, bank, PK.GIFTS), looks: await looksOf(uid), themes: await themesOf(uid) };   // the starter decks hold every gift; outfits and themes stay
   },
   async skill(uid, b) {
     const keys = Array.isArray(b.keys) ? b.keys.slice(0, 40) : [];

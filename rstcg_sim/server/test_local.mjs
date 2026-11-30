@@ -476,9 +476,33 @@ console.log(`rematches: offered, taken up, withdrawn, replaced, raced`);
     await call(lou, { op: 'move', match: jn.body.match, seq: v.seq, move: { t: 'concede' } });
     await call(mo, { op: 'move', match: jn.body.match, seq: v.seq, move: { t: 'concede' } });
   }
+  {   // colour themes (THEMES_BRIEF.md): bought once for 100 GP; Classic isn't for sale; a reset keeps them; a device's
+      // own themes come with its progress (counted as spent, with its outfits)
+    const tia = uuid(), uma = uuid(), val = uuid();
+    for (const [u, n] of [[tia, 'Tia'], [uma, 'Uma'], [val, 'Val']]) db.profiles.set(u, { id: u, name: n });
+    r = await call(tia, { op: 'bank', snapshot: { gp: 150, coll: { ...st.coll }, packs: 0, wins: 2 } });
+    ok(J(r.body.themes) === '[]', `a new bank owns no themes: ${J(r.body.themes)}`);
+    await expectError(tia, { op: 'theme', id: 'classic' }, 'bad', 'Classic is not for sale');
+    await expectError(tia, { op: 'theme', id: '__proto__' }, 'bad', 'no such theme');
+    r = await call(tia, { op: 'theme', id: 'zaros' });
+    ok(r.status === 200 && r.body.bank.gp === 50 && J(r.body.themes) === '["zaros"]', `a theme bought: ${J(r.body)}`);
+    r = await call(tia, { op: 'theme', id: 'zaros' });
+    ok(r.body.bank.gp === 50, 'the same theme again: paid once');
+    await expectError(tia, { op: 'theme', id: 'guthix' }, 'short', 'a theme without the GP');
+    r = await call(tia, { op: 'reset' });
+    ok(J(r.body.themes) === '["zaros"]' && r.body.bank.gp === 0, `a reset keeps the themes: ${J(r.body.themes)}`);
+    r = await call(tia, { op: 'bank' });
+    ok(J(r.body.themes) === '["zaros"]', `bank answers carry the themes: ${J(r.body.themes)}`);
+    r = await call(uma, { op: 'bank', snapshot: { gp: 0, coll: { ...st.coll }, packs: 0, wins: 4, looks: ['wizard'], themes: ['necromancy', 'classic', 'nope'] } });
+    ok(r.body.opened === 'device' && J(r.body.themes) === '["necromancy"]' && J(r.body.looks) === '["wizard"]', `a device's themes come with it: ${J(r.body)}`);
+    r = await call(val, { op: 'bank', snapshot: { gp: 500, coll: { ...st.coll }, packs: 0, wins: 2, themes: ['necromancy', 'zaros', 'guthix'] } });
+    ok(r.body.opened === 'starter' && J(r.body.themes) === '[]', `themes a device couldn't have paid for: doubted: ${J(r.body)}`);
+    const P4 = G.PK.make(G.S.CARDS, G.PD.set1, G.PD.decks);
+    ok(P4.plausible({ gp: 0, coll: {}, packs: 0, wins: 6, themes: ['zaros', 'magic'] }).ok && !P4.plausible({ gp: 1000, coll: {}, packs: 0, wins: 6, themes: ['zaros', 'magic'] }).ok, 'themes count as GP spent');
+  }
   void gus;
   ok(paidSeen[0] && paidSeen[50] && paidSeen[100], `online pay: not every amount came up ${J(paidSeen)}`);
-  console.log('bank: opening (cloud save, honest device, doubtful device), bot duels, packs, the free pack, replace, reset, decks owned, online pay, a starter deck given once, outfits');
+  console.log('bank: opening (cloud save, honest device, doubtful device), bot duels, packs, the free pack, replace, reset, decks owned, online pay, a starter deck given once, outfits, themes');
 }
 console.log(`function: ${tally.duels} duels, ${tally.moves} moves, ${tally.refused} bad moves tried, ${tally.timeouts} clock jumps, ${tally.catchups} catch-ups, ends ${J(tally.ends)}, ${dbCalls} database calls`);
 console.log(failures ? `${failures} FAILED` : 'all passed');
