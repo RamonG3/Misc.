@@ -5,6 +5,7 @@
 import dataclasses
 import json
 
+import bot_capes
 import cape_zone
 import cards
 import hybrid_cards
@@ -99,6 +100,20 @@ def main():
     with open("web/cards.json", "w") as f:
         json.dump(out, f, indent=1)
     print(len(used), "cards,", len(decks), "decks,", len(CAPES), "capes")
+    # The bots' capes and their versions of the decks (2026-11-30, bot_capes.py). A file of their own, so the rules'
+    # version stamp (sha256 of engine.js + cards.json) doesn't change when only the bots' lists do.
+    bots = bot_capes.build({d["name"]: d["cards"] for d in decks}, CAPES)       # decks here carry printed names
+    PRINTED_BACK = {v: k for k, v in PRINTED.items()}
+    for deck, rows in bots.items():
+        for r in rows:
+            if "cards" in r:
+                sim = {PRINTED_BACK.get(k, k): v for k, v in r["cards"].items()}   # the simulator's names, to check
+                cards.check_decks({f"{deck} ({r['cape']})": sim})
+                assert not set(sim) & cards.RETIRED, (deck, r["cape"])
+    with open("web/bot_decks.json", "w") as f:
+        json.dump(bots, f, indent=1)
+    print(len(bots), "bot decks,", sum(len(r) for r in bots.values()), "capes,",
+          sum("cards" in x for r in bots.values() for x in r), "versions")
 
 
 if __name__ == "__main__":

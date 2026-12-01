@@ -19,6 +19,29 @@ This file describes where things stand. `CLAUDE.md` covers how the code fits tog
 
 ## Start here (for a new chat, after 2026-11-30)
 
+- **Goblin fixed up (2026-11-30, Ramon: "It's easy, but shouldn't be ridiculous").** A new Easy bot, `GoblinBot` in `bot_levels.js`, built on Ramon's line: "It's the player that sees 'Cape' and thinks 'Need' until one is claimed. Then all it thinks is 'Kill'."
+  - **What it does:** until a cape is claimed, a step towards a cape (either one) is worth twice what greedy thinks, and a ready cape is claimed at once. The old Goblin left one unclaimed three times in four. Once a cape is claimed, by either side, it forgets capes, never claims the second, attacks with everything and neglects its defence.
+  - **What makes it easy without being silly:** it doesn't think of every move (65% chance per move, its best included), but it never takes one greedy-style judgement rates more than 10 points below its best (`close`). Among the rest it misjudges (`noise` 6), counts a hit on a shield as if it landed, and forgets 40% of its reactions. Never a punch with a better weapon to swing; it never misses a winning blow.
+  - **Numbers** (against greedy, Quick Duel cape roll): 34.1% on the starter pairings (old Goblin 31.9%), 36.6% over every bot deck (32.9%). Its big blunders (moves greedy rates 10+ below its best) are 1.5% of its decisions, against 8.3% for the old one; 6+ below are 7.3% against 13.8%.
+  - **Tuning notes:** cape hunger makes it *stronger* (capes are a good plan), and neglecting defence or forgetting reactions barely matter. The real dial is `close`: 8 makes it about 37%, with a quarter fewer mid-sized mistakes. 6 and below make it about 40%, too strong for Easy.
+  - **The old Goblin is `EasyBot`, unchanged.** `makeBot('easy', seed, { classic: true })` gives it, for story duels (the Highwayman and the Zombie Knight are Goblins) and duels saved before. A Quick Duel's config now carries `goblin: 2`.
+  - **Tests:** Goblin checks in `bot_capes_test.js` (it claims at once, never a second cape, same seed same game, under half the old blunders, the classic plays as before) and `ui/botcapes.js` (old saves and story Goblins keep the old one). The peek test passes: 2,320 decisions, none changed. Netlify build `runescapetcg-netlify-v38.zip`.
+- **The bots bring more capes, and play towards the one they brought (2026-11-30, Ramon's request).** Everything, with every number, is in `BOT_CAPES_BRIEF.md` (Project doc).
+  - **What:** each of the 17 Quick Duel decks brings one of 2–5 capes, rolled evenly for the bot's level, with a hidden version of its list built for that cape. You still face "Melee". The versions are 25 in all, in `bot_capes.py` (repo root), written by `python export_cards.py` to `web/bot_decks.json`.
+  - **Who brings what:** the Quest Point Cape is Champion's alone (Melee, Ranged, Necromancy and Lean Melee; Ramon: "the only Bot capable of planning for it"). Guard and Champion favour their own cape (`FOCUS` in `bot_levels.js`: 2.5× a step towards their own cape, 0.75× towards yours). Goblin keeps plain greedy's cape logic (Ramon: it sees "Cape" and thinks "Need"). Story duels are untouched: fixed capes, no focus.
+  - **The rules didn't change:** `cards.json` and both engines are byte-identical, so the version stamp is still `33f94f8b49`. No server deploy, no migration; online play is untouched. `HeuristicBot` (`bot.js`) and `bot.py` are untouched.
+  - **Saves:** a Quick Duel's config now holds `botCards` (the version) and `capeFocus: 1`. A duel saved before has neither and resumes exactly as it was played.
+  - **The levels against greedy:**
+    - Goblin: 27.9% → 31.9% (starters), 32.9% (every bot deck); the new Goblin later that day: 34.1% and 36.6%.
+    - Guard: 50.5% → 50.9% (starters), 49.3% → 50.4% (every bot deck).
+    - Champion: 66.9% → 65.3% (896 games, ±3.1), same thinking time.
+    - The peek test passes with the focus on.
+  - **Tests:** `node web/test/bot_capes_test.js` (534 checks) and `node web/test/ui/botcapes.js`, both in `run_all.js`. `bot_ladder.js` has `--bot-capes`, `normal:focus=true` and `hard:focus=true`.
+  - **Built in the cloud from Ramon's PC folder, then pushed (2026-12-01, with Ramon's OK)** together with the new Goblin. Netlify v38 (both changes) is deployed. No server deploy was needed: the rules' version stamp is unchanged.
+  - **Open:**
+    - Ghost Mage's Necromancy version stays weak (about 37%).
+    - Mage/Ranged+ is still the weakest deck.
+    - Goblin: fixed the same day, see the Goblin entry above. The rest are Ramon's calls.
 - **Dragith Nurn reworked (2026-11-30, Ramon's picks): a Necrotic spell caster in his own lair.** Everything is in `DRAGITH_REWORK.md` (Project doc) and `STORY_OPPONENTS.md` ("Dragith Nurn reworked"). Why: every player has the Necromancy starter (a gift), and it beat the old Dragith 64% of the time (his Protect from Magic and Mirror Shields do nothing against Necrotic). Ramon also spotted the Location card saying Falador Tunnels while the fight (and its backdrop) is his chamber.
   - **Live:** pushed as `e94d392` with Ramon's OK (the Action passed; `duel` is version 20 on Supabase, rules version `33f94f8b49`, was `2dc58a10ee`). Netlify build `runescapetcg-netlify-v36.zip` (Ramon's PC, `web/dist/`), made in the cloud from the PC's generated packs; apart from the asset pack (the Lair's picture) it was byte-identical to v35 before the change. The whole suite passed (40 tests).
   - **Rules (both engines):** a new boss Location, **Dragith's Lair** (locked): Necrotic damage +2 (`story_rules.py` all passed). Falador Tunnels stays defined so a duel saved against the old Dragith still loads (the page's replay stops at the first move that no longer fits).
@@ -159,9 +182,11 @@ Three levels in `web/bot_levels.js`. `makeBot(level, seed)` builds one, and Norm
 
 | Level | Name | What it is | Wins against greedy, starter decks | Time per decision (node) |
 | --- | --- | --- | --- | --- |
-| easy | Goblin | Greedy with a new player's habits. It overlooks some of its options, is slow to claim capes and forgets reactions. It never misses a kill or a cape about to win. | 29.4% of 5,400 games | 0.02 ms |
+| easy | Goblin | Greedy with a new player's habits. It overlooks some of its options, is slow to claim capes and forgets reactions. It never misses a kill or a cape about to win. **Since 2026-11-30 a new Goblin, see "Start here".** | 29.4% of 5,400 games | 0.02 ms |
 | normal | Guard | `HeuristicBot`, unchanged. | 50.1% | 0.02 ms |
 | hard | Champion | Looks ahead by playing its best few moves out on copies of the game. | 66.9% of 2,880 games (±1.7) | 30 ms on average, 107 ms at worst |
+
+**Since 2026-11-30 (`BOT_CAPES_BRIEF.md`):** in a Quick Duel every level rolls its cape from its deck's versions (`rollCape`, `web/bot_decks.json`). Guard is `GuardBot` (greedy plus the focus on its own cape) and Champion's playout seat has the focus too. Goblin is `GoblinBot` (Need, then Kill; the old one is `EasyBot`, kept for story duels and older saves). Without the focus Guard is `HeuristicBot` exactly: an older save, or `makeBot('normal', seed)`. Measured with the cape roll and the focus: Goblin 31.9%, Guard 50.9%, Champion 65.3%.
 
 - **Across all 12 decks the bot can be given:** Champion 64.8% (±2.3), Goblin 31.1%. Champion beats Goblin 81% of the time.
 - **No peeking.** No bot reads the other player's hand or the order of either deck.

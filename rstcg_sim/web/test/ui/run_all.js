@@ -25,6 +25,8 @@ const tests = [
   ['skill level exclusive cards: given, faces, played in a duel (exclusives)', [T('exclusives.js')]],
   ['skill exclusives: each rule the same in both engines (exclusive_rules)', [path.join(__dirname, '..', 'exclusive_rules.js'), '--compare']],
   ['Necromancy: each rule the same in both engines (necro_rules)', [path.join(__dirname, '..', 'necro_rules.js'), '--compare']],
+  ['the bots\' capes: the versions, the roll, the focus, in node (bot_capes_test)', [path.join(__dirname, '..', 'bot_capes_test.js')]],
+  ['the bots\' capes in the page: rolled, saved, resumed, story duels plain (botcapes)', [T('botcapes.js')]],
   ['the online referee, in node (referee_test)', [path.join(__dirname, '..', 'referee_test.js')]],
   ['installable app (pwa)', [T('pwa.js')]],
   ['online duels, two browsers (online)', [T('online.js'), '40']],

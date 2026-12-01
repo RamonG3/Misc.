@@ -1,0 +1,759 @@
+{
+ "Melee": [
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Smithing Cape",
+   "cards": {
+    "Bronze Bar": 9,
+    "Mithril Bar": 15,
+    "Bronze Dagger": 2,
+    "Bronze Scimitar": 3,
+    "Bronze Mace": 1,
+    "Mithril Sword": 2,
+    "Mithril Scimitar": 3,
+    "Excalibur": 1,
+    "Slash": 3,
+    "Stab": 1,
+    "Bronze Platebody": 2,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Lobster": 1,
+    "Swordfish": 1,
+    "Burst of Strength": 2,
+    "Piety": 1,
+    "Ricochet": 1,
+    "Protect from Magic": 1,
+    "Doric": 2,
+    "Vanaka": 1,
+    "Wilderness": 1,
+    "Doric's Quest": 1,
+    "Gunnar's Crusade": 1,
+    "Smith's Hammer": 1
+   }
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Bronze Bar": 9,
+    "Mithril Bar": 13,
+    "Bronze Dagger": 2,
+    "Bronze Scimitar": 3,
+    "Bronze Mace": 1,
+    "Mithril Sword": 2,
+    "Mithril Scimitar": 3,
+    "Excalibur": 1,
+    "Slash": 3,
+    "Stab": 1,
+    "Bronze Platebody": 2,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Lobster": 1,
+    "Swordfish": 1,
+    "Piety": 3,
+    "Ricochet": 1,
+    "Protect from Magic": 1,
+    "Doric": 1,
+    "Vanaka": 1,
+    "Wilderness": 1,
+    "Doric's Quest": 1,
+    "Gunnar's Crusade": 1,
+    "Smith's Hammer": 1,
+    "Redemption": 1,
+    "Smite": 1,
+    "Brother Jered": 1
+   }
+  },
+  {
+   "cape": "Quest Point Cape",
+   "cards": {
+    "Bronze Bar": 9,
+    "Mithril Bar": 13,
+    "Bronze Scimitar": 3,
+    "Mithril Sword": 2,
+    "Mithril Scimitar": 3,
+    "Excalibur": 1,
+    "Slash": 2,
+    "Bronze Platebody": 2,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Lobster": 3,
+    "Swordfish": 1,
+    "Piety": 1,
+    "Protect from Magic": 1,
+    "Doric": 1,
+    "Vanaka": 1,
+    "Doric's Quest": 1,
+    "Romeo & Juliet": 3,
+    "Goblin Diplomacy": 2,
+    "Sheep Shearer": 2,
+    "Vampyre Slayer": 2,
+    "Demon Slayer": 2,
+    "The Restless Ghost": 1
+   },
+   "hard": true
+  }
+ ],
+ "Ranged": [
+  {
+   "cape": "Defence Cape"
+  },
+  {
+   "cape": "Ranged Cape"
+  },
+  {
+   "cape": "Woodcutting Cape",
+   "cards": {
+    "Normal Logs": 9,
+    "Willow Logs": 14,
+    "Shortbow": 2,
+    "Willow Shortbow": 3,
+    "Magic Shortbow": 1,
+    "Bronze Arrows": 3,
+    "Mithril Arrows": 3,
+    "Rapid": 4,
+    "Leather Body": 2,
+    "Green D'hide Body": 1,
+    "Wooden Shield": 2,
+    "Kiteshield": 3,
+    "Shrimp": 1,
+    "Lobster": 2,
+    "Sharp Eye": 2,
+    "Rigour": 1,
+    "Mirror Shield": 1,
+    "Protect from Melee": 1,
+    "Lowe": 2,
+    "Horvik": 1,
+    "Grand Exchange": 1,
+    "Sheep Shearer": 1
+   }
+  },
+  {
+   "cape": "Cooking Cape",
+   "cards": {
+    "Normal Logs": 9,
+    "Willow Logs": 12,
+    "Shortbow": 2,
+    "Willow Shortbow": 3,
+    "Magic Shortbow": 1,
+    "Bronze Arrows": 3,
+    "Mithril Arrows": 3,
+    "Rapid": 4,
+    "Leather Body": 2,
+    "Green D'hide Body": 1,
+    "Wooden Shield": 2,
+    "Kiteshield": 3,
+    "Shrimp": 3,
+    "Lobster": 3,
+    "Rigour": 1,
+    "Protect from Melee": 1,
+    "Lowe": 1,
+    "Horvik": 1,
+    "Grand Exchange": 1,
+    "Sheep Shearer": 1,
+    "Swordfish": 2,
+    "Karambwan": 1
+   }
+  },
+  {
+   "cape": "Quest Point Cape",
+   "cards": {
+    "Normal Logs": 9,
+    "Willow Logs": 12,
+    "Shortbow": 1,
+    "Willow Shortbow": 3,
+    "Magic Shortbow": 1,
+    "Bronze Arrows": 2,
+    "Mithril Arrows": 3,
+    "Rapid": 3,
+    "Leather Body": 2,
+    "Green D'hide Body": 1,
+    "Wooden Shield": 2,
+    "Kiteshield": 3,
+    "Shrimp": 1,
+    "Lobster": 3,
+    "Rigour": 1,
+    "Protect from Melee": 1,
+    "Lowe": 1,
+    "Horvik": 1,
+    "Sheep Shearer": 3,
+    "Romeo & Juliet": 3,
+    "Ernest the Chicken": 2,
+    "The Restless Ghost": 1,
+    "Cook's Assistant": 1
+   },
+   "hard": true
+  }
+ ],
+ "Air Mage": [
+  {
+   "cape": "Magic Cape"
+  },
+  {
+   "cape": "Runecrafting Cape",
+   "cards": {
+    "Air Rune": 15,
+    "Chaos Rune": 5,
+    "Death Rune": 3,
+    "Air Strike": 4,
+    "Air Bolt": 4,
+    "Air Blast": 4,
+    "Staff of Air": 1,
+    "Iban's Staff": 2,
+    "Rune Pouch": 3,
+    "Wizard Robe": 2,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Shrimp": 1,
+    "Lobster": 1,
+    "Augury": 2,
+    "Mirror Shield": 2,
+    "Protect from Missiles": 1,
+    "Archmage Sedridor": 3,
+    "Banker": 1,
+    "Wizards' Tower": 1,
+    "Rune Mysteries": 1
+   }
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Air Rune": 13,
+    "Chaos Rune": 5,
+    "Death Rune": 3,
+    "Air Strike": 4,
+    "Air Bolt": 4,
+    "Air Blast": 4,
+    "Staff of Air": 1,
+    "Iban's Staff": 2,
+    "Rune Pouch": 3,
+    "Wizard Robe": 2,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Shrimp": 1,
+    "Lobster": 1,
+    "Augury": 4,
+    "Mirror Shield": 2,
+    "Protect from Missiles": 1,
+    "Archmage Sedridor": 2,
+    "Banker": 1,
+    "Wizards' Tower": 1,
+    "Rune Mysteries": 1,
+    "Brother Jered": 1
+   }
+  }
+ ],
+ "Necromancy": [
+  {
+   "cape": "Necromancy Cape"
+  },
+  {
+   "cape": "Runecrafting Cape"
+  },
+  {
+   "cape": "Defence Cape",
+   "cards": {
+    "Spirit Rune": 13,
+    "Bone Rune": 5,
+    "Flesh Rune": 3,
+    "Touch of Death": 4,
+    "Finger of Death": 4,
+    "Spectral Scythe": 4,
+    "Rasial's Greed": 2,
+    "Rune Pouch": 3,
+    "Deathwarden Robe": 2,
+    "Bone Shield": 4,
+    "Kiteshield": 4,
+    "Shrimp": 1,
+    "Lobster": 2,
+    "Accelerated Decay": 2,
+    "Mirror Shield": 1,
+    "Protect from Melee": 1,
+    "Archmage Sedridor": 2,
+    "City of Um": 1,
+    "Horvik": 1,
+    "Anti-dragon Shield": 1
+   }
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Spirit Rune": 13,
+    "Bone Rune": 5,
+    "Flesh Rune": 3,
+    "Touch of Death": 4,
+    "Finger of Death": 4,
+    "Spectral Scythe": 4,
+    "Rasial's Greed": 2,
+    "Rune Pouch": 3,
+    "Deathwarden Robe": 2,
+    "Bone Shield": 3,
+    "Wooden Shield": 2,
+    "Kiteshield": 2,
+    "Shrimp": 1,
+    "Lobster": 2,
+    "Accelerated Decay": 4,
+    "Mirror Shield": 1,
+    "Protect from Melee": 1,
+    "Archmage Sedridor": 2,
+    "City of Um": 1,
+    "Brother Jered": 1
+   }
+  },
+  {
+   "cape": "Quest Point Cape",
+   "cards": {
+    "Spirit Rune": 13,
+    "Bone Rune": 5,
+    "Flesh Rune": 3,
+    "Touch of Death": 2,
+    "Finger of Death": 4,
+    "Spectral Scythe": 4,
+    "Rasial's Greed": 2,
+    "Rune Pouch": 3,
+    "Deathwarden Robe": 2,
+    "Bone Shield": 3,
+    "Kiteshield": 2,
+    "Shrimp": 1,
+    "Lobster": 2,
+    "Accelerated Decay": 2,
+    "Archmage Sedridor": 2,
+    "Romeo & Juliet": 3,
+    "Sheep Shearer": 3,
+    "Rune Mysteries": 2,
+    "Ernest the Chicken": 2
+   },
+   "hard": true
+  }
+ ],
+ "Lean Melee": [
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Smithing Cape"
+  },
+  {
+   "cape": "Defence Cape",
+   "cards": {
+    "Bronze Bar": 9,
+    "Mithril Bar": 13,
+    "Bronze Scimitar": 4,
+    "Mithril Sword": 4,
+    "Mithril Scimitar": 4,
+    "Slash": 4,
+    "Stab": 2,
+    "Bronze Platebody": 2,
+    "Kiteshield": 4,
+    "Wooden Shield": 3,
+    "Lobster": 1,
+    "Doric": 1,
+    "Vanaka": 1,
+    "Parry": 3,
+    "Burst of Strength": 2,
+    "Anti-dragon Shield": 2,
+    "Horvik": 1
+   }
+  },
+  {
+   "cape": "Quest Point Cape",
+   "cards": {
+    "Bronze Bar": 9,
+    "Mithril Bar": 13,
+    "Bronze Scimitar": 4,
+    "Mithril Sword": 4,
+    "Mithril Scimitar": 4,
+    "Slash": 2,
+    "Bronze Platebody": 2,
+    "Kiteshield": 3,
+    "Wooden Shield": 1,
+    "Lobster": 2,
+    "Doric": 1,
+    "Vanaka": 1,
+    "Parry": 2,
+    "Romeo & Juliet": 3,
+    "Goblin Diplomacy": 2,
+    "Sheep Shearer": 2,
+    "Vampyre Slayer": 2,
+    "Demon Slayer": 2,
+    "The Restless Ghost": 1
+   },
+   "hard": true
+  }
+ ],
+ "Lean Mage": [
+  {
+   "cape": "Magic Cape"
+  },
+  {
+   "cape": "Runecrafting Cape"
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Air Rune": 14,
+    "Chaos Rune": 5,
+    "Death Rune": 3,
+    "Air Strike": 2,
+    "Air Bolt": 4,
+    "Air Blast": 3,
+    "Rune Pouch": 4,
+    "Wizard Robe": 2,
+    "Kiteshield": 3,
+    "Wooden Shield": 3,
+    "Archmage Sedridor": 2,
+    "Wizards' Tower": 2,
+    "Mirror Shield": 3,
+    "Staff of Light": 2,
+    "Iban's Staff": 3,
+    "Augury": 4,
+    "Brother Jered": 1
+   }
+  }
+ ],
+ "Lean Ranged": [
+  {
+   "cape": "Ranged Cape"
+  },
+  {
+   "cape": "Woodcutting Cape"
+  },
+  {
+   "cape": "Defence Cape",
+   "cards": {
+    "Normal Logs": 9,
+    "Willow Logs": 13,
+    "Bronze Arrows": 4,
+    "Mithril Arrows": 4,
+    "Rapid": 4,
+    "Longrange": 3,
+    "Leather Body": 2,
+    "Kiteshield": 4,
+    "Wooden Shield": 3,
+    "Lowe": 2,
+    "Ricochet": 2,
+    "Magic Shortbow": 3,
+    "Seercull": 2,
+    "Sharp Eye": 3,
+    "Anti-dragon Shield": 1,
+    "Horvik": 1
+   }
+  }
+ ],
+ "Smoke Mage": [
+  {
+   "cape": "Magic Cape"
+  },
+  {
+   "cape": "Runecrafting Cape"
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Air Rune": 6,
+    "Fire Rune": 8,
+    "Smoke Rune": 4,
+    "Chaos Rune": 4,
+    "Air Strike": 1,
+    "Fire Strike": 3,
+    "Smoke Flurry": 4,
+    "Air Bolt": 4,
+    "Fire Bolt": 4,
+    "Rune Pouch": 2,
+    "Wizard Robe": 2,
+    "Kiteshield": 3,
+    "Archmage Sedridor": 2,
+    "Wizards' Tower": 2,
+    "Mirror Shield": 3,
+    "Iban's Staff": 3,
+    "Augury": 4,
+    "Brother Jered": 1
+   }
+  }
+ ],
+ "Thrown Ranged": [
+  {
+   "cape": "Smithing Cape"
+  },
+  {
+   "cape": "Ranged Cape"
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Bronze Bar": 8,
+    "Mithril Bar": 14,
+    "Bronze Knives": 3,
+    "Bronze Throwing Axe": 2,
+    "Mithril Darts": 4,
+    "Mithril Knives": 4,
+    "Mithril Throwing Axe": 2,
+    "Rapid": 4,
+    "Longrange": 1,
+    "Kiteshield": 3,
+    "Wooden Shield": 2,
+    "Doric": 2,
+    "Ricochet": 3,
+    "Rigour": 4,
+    "Bronze Platebody": 2,
+    "Smite": 1,
+    "Brother Jered": 1
+   }
+  }
+ ],
+ "Mage/Ranged+": [
+  {
+   "cape": "Magic Cape",
+   "cards": {
+    "Air Rune": 11,
+    "Chaos Rune": 3,
+    "Normal Logs": 5,
+    "Willow Logs": 1,
+    "Air Strike": 4,
+    "Air Bolt": 4,
+    "Rune Pouch": 2,
+    "Willow Shortbow": 2,
+    "Mithril Arrows": 4,
+    "Kiteshield": 3,
+    "Archmage Sedridor": 1,
+    "Lowe": 1,
+    "Wizards' Tower": 1,
+    "Mirror Shield": 3,
+    "Ricochet": 3,
+    "Sharp Eye": 1,
+    "Enchanted Logs": 4,
+    "Void Knight Top": 2,
+    "Air Battlestaff": 3,
+    "Augury": 2
+   }
+  },
+  {
+   "cape": "Ranged Cape",
+   "cards": {
+    "Air Rune": 9,
+    "Chaos Rune": 3,
+    "Normal Logs": 5,
+    "Willow Logs": 4,
+    "Air Bolt": 2,
+    "Willow Shortbow": 4,
+    "Bronze Arrows": 2,
+    "Mithril Arrows": 4,
+    "Rapid": 4,
+    "Kiteshield": 3,
+    "Archmage Sedridor": 1,
+    "Lowe": 1,
+    "Mirror Shield": 3,
+    "Ricochet": 3,
+    "Sharp Eye": 3,
+    "Enchanted Logs": 4,
+    "Void Knight Top": 2,
+    "Magic Shortbow": 3
+   }
+  }
+ ],
+ "Mage/Melee+": [
+  {
+   "cape": "Magic Cape"
+  },
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Air Rune": 9,
+    "Chaos Rune": 3,
+    "Bronze Bar": 5,
+    "Mithril Bar": 1,
+    "Air Strike": 2,
+    "Air Bolt": 4,
+    "Rune Pouch": 2,
+    "Mithril Scimitar": 2,
+    "Slash": 3,
+    "Gunnar's Crusade": 1,
+    "Kiteshield": 3,
+    "Wooden Shield": 1,
+    "Lobster": 2,
+    "Archmage Sedridor": 1,
+    "Doric": 1,
+    "Magical Longsword": 4,
+    "Mirror Shield": 1,
+    "Parry": 2,
+    "Saradomin Sword": 2,
+    "Enchanted Bar": 4,
+    "Void Knight Top": 2,
+    "Smite": 2,
+    "Piety": 2,
+    "Augury": 1
+   }
+  }
+ ],
+ "Melee/Ranged+": [
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Ranged Cape"
+  },
+  {
+   "cape": "Defence Cape",
+   "cards": {
+    "Bronze Bar": 6,
+    "Mithril Bar": 1,
+    "Normal Logs": 6,
+    "Willow Logs": 5,
+    "Bronze Scimitar": 1,
+    "Mithril Scimitar": 2,
+    "Mithril Sword": 2,
+    "Slash": 3,
+    "Willow Shortbow": 3,
+    "Bronze Arrows": 2,
+    "Mithril Arrows": 4,
+    "Rapid": 2,
+    "Kiteshield": 4,
+    "Wooden Shield": 1,
+    "Doric": 1,
+    "Lowe": 1,
+    "Shieldbow": 4,
+    "Parry": 2,
+    "Ricochet": 1,
+    "Sharp Eye": 1,
+    "Mithril Grapple": 4,
+    "Void Knight Top": 2,
+    "Anti-dragon Shield": 1,
+    "Horvik": 1
+   }
+  }
+ ],
+ "Melee/Thrown": [
+  {
+   "cape": "Smithing Cape"
+  },
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Ranged Cape"
+  }
+ ],
+ "Lean Necrotic": [
+  {
+   "cape": "Necromancy Cape"
+  },
+  {
+   "cape": "Prayer Cape",
+   "cards": {
+    "Spirit Rune": 14,
+    "Bone Rune": 5,
+    "Flesh Rune": 3,
+    "Touch of Death": 4,
+    "Finger of Death": 4,
+    "Spectral Scythe": 4,
+    "Rasial's Greed": 3,
+    "Rune Pouch": 4,
+    "Master Deathdealer Robe": 2,
+    "Bone Shield": 3,
+    "Kiteshield": 3,
+    "Wooden Shield": 1,
+    "Archmage Sedridor": 2,
+    "City of Um": 1,
+    "Accelerated Decay": 4,
+    "Mirror Shield": 2,
+    "Brother Jered": 1
+   }
+  },
+  {
+   "cape": "Runecrafting Cape"
+  }
+ ],
+ "Skeleton Melee": [
+  {
+   "cape": "Necromancy Cape",
+   "cards": {
+    "Bronze Bar": 8,
+    "Mithril Bar": 13,
+    "Ectoplasm": 6,
+    "Mithril Sword": 3,
+    "Mithril Scimitar": 4,
+    "Skeleton Warrior": 4,
+    "Skull Lantern": 1,
+    "Slash": 4,
+    "Bronze Platebody": 2,
+    "Kiteshield": 3,
+    "Wooden Shield": 2,
+    "Lobster": 1,
+    "Doric": 1,
+    "Vanaka": 1,
+    "Parry": 3,
+    "Burst of Strength": 2,
+    "Necromancy Ritual": 2
+   }
+  },
+  {
+   "cape": "Attack Cape"
+  },
+  {
+   "cape": "Smithing Cape"
+  }
+ ],
+ "Zombie Ranged": [
+  {
+   "cape": "Necromancy Cape",
+   "cards": {
+    "Normal Logs": 8,
+    "Willow Logs": 13,
+    "Ectoplasm": 6,
+    "Magic Shortbow": 3,
+    "Seercull": 2,
+    "Mithril Arrows": 4,
+    "Putrid Zombie": 4,
+    "Skull Lantern": 2,
+    "Rapid": 4,
+    "Leather Body": 2,
+    "Kiteshield": 3,
+    "Wooden Shield": 2,
+    "Lowe": 1,
+    "Ricochet": 2,
+    "Sharp Eye": 2,
+    "Necromancy Ritual": 2
+   }
+  },
+  {
+   "cape": "Ranged Cape"
+  },
+  {
+   "cape": "Woodcutting Cape"
+  }
+ ],
+ "Ghost Mage": [
+  {
+   "cape": "Magic Cape"
+  },
+  {
+   "cape": "Necromancy Cape",
+   "cards": {
+    "Air Rune": 13,
+    "Chaos Rune": 5,
+    "Death Rune": 5,
+    "Ectoplasm": 5,
+    "Air Bolt": 4,
+    "Air Blast": 2,
+    "Staff of Light": 2,
+    "Iban's Staff": 3,
+    "Vengeful Ghost": 4,
+    "Skull Lantern": 2,
+    "Rune Pouch": 2,
+    "Wizard Robe": 2,
+    "Kiteshield": 3,
+    "Archmage Sedridor": 2,
+    "Mirror Shield": 2,
+    "Augury": 2,
+    "Necromancy Ritual": 2
+   }
+  },
+  {
+   "cape": "Runecrafting Cape"
+  }
+ ]
+}

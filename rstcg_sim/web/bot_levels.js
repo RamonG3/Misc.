@@ -1,10 +1,14 @@
 /* Difficulty levels for the Arena's computer opponent.
  *
- *   makeBot(level, seed)   an agent for engine.js: 'easy' | 'normal' | 'hard'
- *   LEVELS                 the three levels, in order, with the names the page shows
+ *   makeBot(level, seed, opts)   an agent for engine.js: 'easy' | 'normal' | 'hard'; opts.focus: play towards its cape
+ *   LEVELS                       the three levels, in order, with the names the page shows
+ *   rollCape(deck, level, u)     the cape a bot deck brings and the list it brings for it (web/bot_decks.json)
  *
- * Normal is the greedy HeuristicBot from bot.js, untouched: the balance numbers were measured with it.
- * Easy is the same bot with a new player's habits: it overlooks options, forgets capes and reactions.
+ * Normal is the greedy HeuristicBot from bot.js, untouched: the balance numbers were measured with it. In a Quick
+ * Duel it plays towards the cape it brought (GuardBot, focus); without focus it is greedy exactly.
+ * Easy (Goblin) is greedy with a beginner's judgement: it hungers for capes until one is claimed, then thinks only
+ * of attacking (GoblinBot, since 2026-11-30). The old Goblin, which overlooked half its options and forgot capes
+ * and reactions, is EasyBot: story duels and duels saved before it keep it (opts.classic).
  * Hard looks ahead. For each decision it copies the game, deals out again everything it can't see, and
  * plays its best few choices to the end on the same deals, dropping the ones that fall clearly behind.
  *
@@ -156,6 +160,82 @@
     }
   }
 
+  // ---------- playing towards the cape it brought (2026-11-30, BOT_CAPES_BRIEF.md) ----------
+  // Greedy values a step towards any cape on the table the same, its own or the other side's. With `focus`, a step
+  // towards the cape this seat brought counts `own` times what greedy thinks, and a step towards theirs `other`
+  // times. Both capes are face up from the start of a duel, so this reads nothing hidden, and it rolls no dice.
+  // Guard and Champion play this way in Quick Duels. Goblin never does (Ramon: it sees "Cape" and thinks "Need"),
+  // and nor do story opponents (their fights were tuned without it).
+  const FOCUS = { own: 2.5, other: 0.75 };
+  const CAPE_TICK = 4.0;               // greedy's (bot.js): what a step that finishes a cape is worth
+
+  function focusBonus(bot, g, i, a) {  // greedy's cape_bonus, each cape weighted by whose it is
+    const p = g.players[i];
+    const ev = bot.cape_events(g, i, a);
+    if (!ev.length) return 0.0;
+    const mine = (g.rules.capes || [])[i];
+    let v = 0.0;
+    for (const cape of g.cape_table) {
+      if (cape in g.cape_claimed) continue;
+      const what = R.CAPES[cape].what;
+      let ticks = 0;
+      for (const [e, n] of ev) if (e === what) ticks += n;
+      if (!ticks) continue;
+      const [have, need] = g.progress(p, cape);
+      const left = need - have;
+      if (left <= 0) continue;
+      v += (cape === mine ? bot.focus.own : bot.focus.other) * CAPE_TICK * Math.min(ticks, left) / left;
+    }
+    return v;
+  }
+
+  // Greedy counts a quest's QP at 3.5 a point (6 when it finishes the Quest Point Cape) while that cape is on the
+  // table and nobody wears one. With focus, that part is weighted the same way.
+  function focusQuest(bot, g, i, c, v) {
+    const p = g.players[i];
+    if (!bot.capes[i] || p.cape !== null || 'Quest Point Cape' in g.cape_claimed) return v;
+    const each = p.qp + c.qp >= g.progress(p, 'Quest Point Cape')[1] ? 6.0 : 3.5;
+    const k = (g.rules.capes || [])[i] === 'Quest Point Cape' ? bot.focus.own : bot.focus.other;
+    return v + (k - 1) * c.qp * each;
+  }
+
+  const Focused = (Base) => class extends Base {
+    cape_bonus(g, i, a) { return this.focus ? focusBonus(this, g, i, a) : super.cape_bonus(g, i, a); }
+    quest_worth(g, i, c) { const v = super.quest_worth(g, i, c); return this.focus ? focusQuest(this, g, i, c, v) : v; }
+  };
+
+  // Guard: greedy (bot.js, untouched), and with focus, playing towards its cape. Without focus it is greedy exactly.
+  class GuardBot extends Focused(HeuristicBot) {
+    constructor(seed, focus) {
+      super(seed);
+      this.focus = focus || null;
+    }
+  }
+
+  // ---------- which cape a bot deck brings, and the list it brings for it ----------
+  // web/bot_decks.json (made by export_cards.py from bot_capes.py): for each bot deck, the capes it may bring, in
+  // order, each with the version of its list built for that cape (none: the deck's own list). A cape marked "hard"
+  // is Champion's alone (the Quest Point Cape). A deck it doesn't list brings its own capes from cards.json.
+  let BOT_DECKS = null;
+  function botDecks() {
+    if (BOT_DECKS) return BOT_DECKS;
+    BOT_DECKS = root.RSTCG_BOT_DECKS || null;
+    if (!BOT_DECKS && node) { try { BOT_DECKS = require('./bot_decks.json'); } catch (e) { BOT_DECKS = null; } }
+    return BOT_DECKS || {};
+  }
+  function capeChoices(deck, level) {
+    const d = R.DECKS.find((x) => x.name === deck);
+    const rows = botDecks()[deck];
+    if (!rows) return d ? d.capes.map((cape) => ({ cape, cards: d.cards })) : [];
+    return rows.filter((r) => !r.hard || level === 'hard').map((r) => ({ cape: r.cape, cards: r.cards || d.cards }));
+  }
+  // One of them, evenly: u is a number in [0, 1). The page passes Math.random() and saves the result with the
+  // duel (config.botCape, config.botCards), so a resumed duel never rolls again.
+  function rollCape(deck, level, u) {
+    const cs = capeChoices(deck, level);
+    return cs.length ? cs[Math.min(cs.length - 1, Math.floor(u * cs.length))] : null;
+  }
+
   // ---------- greedy that knows the game is a race ----------
   // The first player to claim a cape wins three turns later unless they are killed first. Greedy plays as
   // if it didn't know: it claims when it is already too late, keeps building while the clock runs, and only
@@ -166,22 +246,23 @@
     guard: [1.5, 0.6, 2.0],            // I wear a cape: drawing costs this, damage is worth x this, defence + this
   };
   const ATTACK = new Set(['spell', 'ability', 'rapid', 'longrange', 'destroy']);
+  function isAttack(g, i, a) {       // a move that hits the other side now
+    const p = g.players[i];
+    if (a[0] === 'punch' || a[0] === 'swing' || a[0] === 'free_swing') return true;
+    if (a[0] === 'spec') return !R.FREE_SPECS.has(p.weapon_card().spec);
+    if (a[0] !== 'play') return false;
+    const c = CARDS[a[1]];
+    return ATTACK.has(c.kind) && (c.kind !== 'spell' && c.kind !== 'destroy' || c.damage > 0);
+  }
   const DEFENCE = new Set(['shield', 'armor', 'food']);
 
-  class SharpBot extends SteadyBot {
+  class SharpBot extends Focused(SteadyBot) {
     constructor(tune) {
       super();
       this.k = Object.assign({}, SHARP, tune || {});
     }
 
-    attacks(g, i, a) {
-      const p = g.players[i];
-      if (a[0] === 'punch' || a[0] === 'swing' || a[0] === 'free_swing') return true;
-      if (a[0] === 'spec') return !R.FREE_SPECS.has(p.weapon_card().spec);
-      if (a[0] !== 'play') return false;
-      const c = CARDS[a[1]];
-      return ATTACK.has(c.kind) && (c.kind !== 'spell' && c.kind !== 'destroy' || c.damage > 0);
-    }
+    attacks(g, i, a) { return isAttack(g, i, a); }
 
     defends(g, i, a) {
       const p = g.players[i];
@@ -328,6 +409,7 @@
       this.greedy.setup(g);
       this.sharp = new SharpBot();
       this.sharp.setup(g);
+      this.sharp.focus = this.focus || null;      // its own seat plays towards its cape; its model of you stays greedy
       this.forced = null;
     }
 
@@ -513,13 +595,84 @@
     }
   }
 
-  function makeBot(level, seed, opts) {
-    if (level === 'easy') return new EasyBot(seed, opts);
-    if (level === 'hard') return new HardBot(seed, opts);
-    return new HeuristicBot(seed);
+  // ---------- Goblin, since 2026-11-30: "Need", then "Kill" ----------
+  // Ramon: "It's the player that sees 'Cape' and thinks 'Need' until one is claimed. Then all it thinks is 'Kill'."
+  // And: easy, but not ridiculous. The old Goblin (EasyBot) could miss any of its options each action, so it drew
+  // cards with the rune it needed in hand, and it left a ready cape unclaimed three times in four. This one:
+  //   - until a cape is claimed, a step towards a cape (either one) looms large, and a ready cape is claimed at once;
+  //   - once one is claimed, by either side, capes are forgotten: it attacks with all it has and neglects its defence;
+  //   - it doesn't think of every move (its best one included), but never takes one clearly worse than its best
+  //     (`close`); among the rest it misjudges (noise), counts a hit on a shield as if it landed, and sometimes
+  //     forgets a reaction.
+  // Measured against greedy with the Quick Duel cape roll: 34.1% on the starter pairings (the old Goblin 31.9%),
+  // 36.6% over every bot deck (32.9%), with a fifth of the old one's big blunders (moves greedy rates 10 or more
+  // below its best: 1.5% of its decisions, was 8.3%; 6 or more: 7.3%, was 13.8%).
+  // Like the old Goblin it never misses a winning blow or a cape about to win, and never picks a move greedy thinks
+  // is harmful (EasyBot.choose). The old Goblin stays for story duels and duels saved before (makeBot's `classic`).
+  const GOBLIN = {
+    need: 2.0,              // before a claim: a step towards a cape is worth this many times what greedy thinks
+    kill: [1.5, 2.0, 3.0],  // after one: an attack's value x a + b, anything else - c
+    overlook: 0.65,         // chance it doesn't think of a move, its best included (the old Goblin: 0.5)...
+    close: 10.0,            // ...but it only ever weighs moves within this much of its best (the old Goblin: any)
+    noise: 6.0,             // how far it misjudges them (greedy: 0.25, the old Goblin: 1.0)
+    shield_blind: 0.5,      // a hit on a shield feels like a hit
+    miss_react: 0.4,        // chance it forgets to react to a hit that wouldn't finish it
+  };
+  class GoblinBot extends EasyBot {
+    constructor(seed, opts) { super(seed, Object.assign({}, GOBLIN, opts || {})); }
+    score(g, i, a) {
+      const p = g.players[i];
+      const o = g.opp(i);
+      const claimed = Object.keys(g.cape_claimed).length > 0;
+      if (a[0] === 'claim') return claimed ? -10.0 : 60.0;     // Need (a winning blow still comes first)
+      const v = this.base_score(g, i, a);
+      if (v >= 900) return v;
+      if (claimed) {                                            // Kill
+        const doomed = o.cape !== null && o.cape >= g.rules.cape_turns - 1;
+        const [mul, add, sub] = doomed ? [2.0, 5.0, 4.0] : this.opt.kill;
+        return isAttack(g, i, a) ? v * mul + add : v - sub;
+      }
+      return g.cape_table.length && p.cape === null ? v + this.opt.need * this.cape_bonus(g, i, a) : v;
+    }
+
+    // It weighs only the moves that look nearly as good as its best (within `close`), and misjudges which of
+    // those is best (noise), counting a hit on a shield as if it landed. A move clearly worse than its best it
+    // sees is worse: those were the old Goblin's ridiculous ones. A winning blow, or the last turn before the
+    // other side's cape wins, gets its best move.
+    choose(g, i, legal) {
+      const o = g.opp(i);
+      const doomed = o.cape !== null && o.cape >= g.rules.cape_turns - 1;
+      const order = legal.map((a) => ({ a, k: key(a), s: this.score(g, i, a) }))
+        .sort((x, y) => y.s - x.s || (x.k < y.k ? -1 : x.k > y.k ? 1 : 0));
+      if (order[0].s >= 900 || doomed) return order[0].a;
+      const swing = Math.max(-Infinity, ...order.filter((x) => x.a[0] === 'swing' || x.a[0] === 'free_swing').map((x) => x.s));
+      let best = null;
+      let bestV = -Infinity;
+      for (const x of order) {
+        const blink = this.rng.random();
+        const roll = this.rng.random();
+        if (order[0].s - x.s > this.opt.close) continue;              // clearly worse: it can tell
+        if (x.a[0] === 'punch' && swing > x.s) continue;               // nor a punch with a better weapon in its hand
+        if (blink < this.opt.overlook) continue;                       // didn't think of it (its best too, sometimes)
+        if (x.s <= 0 && order[0].s > 0) continue;                      // nor a move that only does harm
+        const v = x.s + this.opt.shield_blind * this.soaked(g, i, x.a) + roll * this.opt.noise;
+        if (v > bestV) { best = x.a; bestV = v; }
+      }
+      return best || order[0].a;
+    }
   }
 
-  const api = { LEVELS, makeBot, EasyBot, HardBot, SteadyBot, SharpBot, cloneGame, hiddenFrom, mix, unwait, fastEngine };
+  // opts.focus: play towards the cape it brought (Guard and Champion). opts.classic: the Goblin before 2026-11-30.
+  function makeBot(level, seed, opts) {
+    const { focus, classic, ...tune } = opts || {};
+    const f = focus === true ? FOCUS : focus || null;
+    if (level === 'easy') return classic ? new EasyBot(seed, tune) : new GoblinBot(seed, tune);
+    if (level === 'hard') { const b = new HardBot(seed, tune); b.focus = f; return b; }
+    return f ? new GuardBot(seed, f) : new HeuristicBot(seed);
+  }
+
+  const api = { LEVELS, makeBot, EasyBot, GoblinBot, HardBot, SteadyBot, SharpBot, GuardBot, cloneGame, hiddenFrom, mix, unwait, fastEngine,
+    FOCUS, capeChoices, rollCape, botDecks };
   if (node) module.exports = api;
   root.RSTCGLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

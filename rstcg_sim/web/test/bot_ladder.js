@@ -5,7 +5,10 @@
 //   node web/test/bot_ladder.js 40 hard:playouts=64 greedy  a bot with its settings changed
 //   node web/test/bot_ladder.js 10 hard greedy --peek-test  also check the first bot never uses hidden cards
 //   node web/test/bot_ladder.js 10 hard greedy all --decks "Necromancy,Ghost Mage"   only those decks for bot A
+//   node web/test/bot_ladder.js 40 normal:focus=true greedy --bot-capes   Guard as in a Quick Duel (2026-11-30): bot A rolls
+//                                            its cape and brings its list's version for it, and plays towards that cape
 //   options: --jobs N (cores to use)  --seed N (first seed)  --no-capes  --mirror-only  --no-mirror  --decks A,B (bot A's decks)
+//            --bot-capes (bot A's cape and list come from bot_decks.json, as the Arena rolls them; also shows each cape)
 //
 // Each pairing is played on the same seeds with each bot going first, so shuffle luck cancels out.
 // A few games are always played a second time in another process: the same seed must give the same game.
@@ -23,9 +26,9 @@ R.setData(JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'cards.json'), '
 // Register a bot here to measure it: name -> (seed, options) => agent
 const BOTS = {
   greedy: (seed) => new HeuristicBot(seed),
-  easy: (seed, o) => new L.EasyBot(seed, o),
-  normal: (seed) => new HeuristicBot(seed),
-  hard: (seed, o) => new L.HardBot(seed, o),
+  easy: (seed, o) => L.makeBot('easy', seed, o),
+  normal: (seed, o) => L.makeBot('normal', seed, o),       // greedy; with focus=true, Guard as in a Quick Duel
+  hard: (seed, o) => L.makeBot('hard', seed, o),           // focus=true: plays towards its cape
   sharp: (seed, o) => new L.SharpBot(o),            // Hard's playout policy on its own, no search
 };
 
@@ -37,7 +40,8 @@ function parseBot(spec) {                 // "hard:playouts=64,reacts=false" -> 
     const [k, v] = kv.split('=');
     opts[k] = v === 'true' ? true : v === 'false' ? false : Number.isNaN(+v) ? v : +v;
   }
-  return { name, opts, make: (seed) => BOTS[name](seed, opts) };
+  const level = name === 'easy' || name === 'hard' ? name : 'normal';     // which capes it may bring (--bot-capes)
+  return { name, opts, level, make: (seed) => BOTS[name](seed, opts) };
 }
 
 const DECK = Object.fromEntries(R.DECKS.map((d) => [d.name, d]));
@@ -68,6 +72,10 @@ async function playGame(A, B, x, y, seat, seed, o) {
   const dx = DECK[x], dy = DECK[y];
   decks[seat] = dx.cards; decks[1 - seat] = dy.cards;
   capes[seat] = dx.capes[seed % dx.capes.length]; capes[1 - seat] = dy.capes[(seed >> 3) % dy.capes.length];
+  if (o.botCapes) {                       // as the Arena rolls them: a cape for bot A's level, and its version of the list
+    const r = L.rollCape(x, A.level, (Math.imul(seed, 2654435761) >>> 0) / 4294967296);
+    decks[seat] = r.cards; capes[seat] = r.cape;
+  }
   const trace = [];
   const time = [{ n: 0, total: 0, max: 0 }, { n: 0, total: 0, max: 0 }];       // [A, B]
   const peek = { asked: 0, changed: 0, examples: [] };
@@ -103,7 +111,8 @@ async function playGame(A, B, x, y, seat, seed, o) {
   const g = new R.Game(decks, agents, seed, o.noCapes ? null : { capes });
   await g.run();
   trace.push(`end ${g.winner} ${g.turn} ${g.end_reason} ${g.players[0].lp} ${g.players[1].lp}`);
-  return { won: g.winner === seat ? 1 : 0, draw: g.winner === null ? 1 : 0, turns: g.turn, reason: g.end_reason, time, peek, sig: hash(trace.join('|')) };
+  return { won: g.winner === seat ? 1 : 0, draw: g.winner === null ? 1 : 0, turns: g.turn, reason: g.end_reason, time, peek, sig: hash(trace.join('|')),
+    cape: capes[seat], claimed: g.players[seat].cape_name === capes[seat] ? 1 : 0 };
 }
 
 // ---------- a worker: plays the jobs it is sent ----------
@@ -128,7 +137,7 @@ if (process.argv[2] === '--worker') {
   const has = (name) => { const k = args.indexOf(name); if (k < 0) return false; args.splice(k, 1); return true; };
   const jobsN = +(flag('--jobs') || Math.max(1, Math.min(os.cpus().length, 4)));
   const seed0 = +(flag('--seed') || 1);
-  const o = { noCapes: has('--no-capes'), peekTest: has('--peek-test') };
+  const o = { noCapes: has('--no-capes'), peekTest: has('--peek-test'), botCapes: has('--bot-capes') };
   const mirrorOnly = has('--mirror-only'), noMirror = has('--no-mirror'), json = has('--json');
   const only = flag('--decks');                         // bot A plays only these; bot B every deck
   const n = +(args[0] || 20);
@@ -174,8 +183,11 @@ if (process.argv[2] === '--worker') {
   const reasons = {};
   const seatW = [[0, 0], [0, 0]];
   const peek = { asked: 0, changed: 0, examples: [] };
+  const byCape = {};                                      // bot A's cape -> [wins, games, claimed it]
   let wins = 0, games = 0, turns = 0, draws = 0;
   for (const job of jobs) for (const gm of res[job.id]) {
+    const bc = (byCape[gm.cape] = byCape[gm.cape] || [0, 0, 0]);
+    bc[0] += gm.won; bc[1]++; bc[2] += gm.claimed;
     const c = (cell[job.x + '|' + job.y] = cell[job.x + '|' + job.y] || [0, 0]);
     c[0] += gm.won; c[1]++;
     wins += gm.won; games++; turns += gm.turns; draws += gm.draw;
@@ -193,7 +205,7 @@ if (process.argv[2] === '--worker') {
     first: +pct(...seatW[0]), second: +pct(...seatW[1]), turns: +(turns / games).toFixed(1), reasons, draws,
     msA: { avg: +(time[0].total / time[0].n).toFixed(3), worst: +time[0].max.toFixed(1), perGame: +(time[0].n / games).toFixed(1) },
     msB: { avg: +(time[1].total / time[1].n).toFixed(3), worst: +time[1].max.toFixed(1), perGame: +(time[1].n / games).toFixed(1) },
-    deterministic: same === replayed, replayed, peek: o.peekTest ? peek : null, seconds: +((Date.now() - t0) / 1000).toFixed(0), cells: cell };
+    deterministic: same === replayed, replayed, peek: o.peekTest ? peek : null, seconds: +((Date.now() - t0) / 1000).toFixed(0), cells: cell, byCape };
   if (json) { console.log(JSON.stringify(out)); return; }
 
   if (process.stderr.isTTY) process.stderr.write('\r' + ' '.repeat(20) + '\r');
@@ -215,6 +227,7 @@ if (process.argv[2] === '--worker') {
   }
   console.log(`  ${A} wins ${out.rate.toFixed(1)}% of ${games} games (±${out.ci.toFixed(1)})   going first ${pct(...seatW[0])}%, second ${pct(...seatW[1])}%`);
   console.log(`  games: ${out.turns} turns on average; ` + Object.entries(reasons).map(([k, v]) => `${k} ${pct(v, games)}%`).join(', '));
+  if (o.botCapes) console.log(`  ${A} by the cape it brought (wins, claimed it): ` + Object.entries(byCape).sort().map(([c, [w, g, k]]) => `${c.replace(' Cape', '')} ${pct(w, g)}% ${pct(k, g)}% (${g})`).join(', '));
   console.log('  ms per decision          avg     worst   decisions per game');
   for (const [k, nm] of [[0, a], [1, b]]) console.log(`    ${nm.padEnd(20)} ${(time[k].total / time[k].n).toFixed(3).padStart(7)} ${time[k].max.toFixed(1).padStart(9)}   ${(time[k].n / games).toFixed(1)}`);
   console.log(`  same seed, same game: ${same === replayed ? 'yes' : 'NO'} (${replayed} games played again in another process${same === replayed ? '' : `, ${replayed - same} differed`})`);

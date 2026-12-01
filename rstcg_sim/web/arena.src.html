@@ -1018,6 +1018,7 @@ html, body { touch-action: manipulation; }
 <script>/*__ENGINE__*/</script>
 <script>/*__BOT__*/</script>
 <script>/*__ENGINESYNC__*/</script>
+<script>/*__BOTDECKS__*/</script>
 <script>/*__BOTLEVELS__*/</script>
 <script>/*__SOUNDS__*/</script>
 <script>/*__MUSIC__*/</script>
@@ -1424,10 +1425,17 @@ html, body { touch-action: manipulation; }
     const seed = Math.floor(Math.random() * 2 ** 31);
     const pool = DECKS.filter((d) => d.group === 'Starter decks' || d.group === 'Tournament decks').map((d) => d.name);
     const botDeck = s.botDeck === 'random' ? pool[Math.floor(Math.random() * pool.length)] : s.botDeck;
-    const fits = deckObj(botDeck).capes;
+    const level = levelOf(s.level);
     const mine = myDeck(s.youDeck) || profile.decks[0];
-    return { seed, botSeed: (seed * 7 + 13) % 2147483647, youDeck: mine.name, youDeckId: mine.id, youCards: { ...mine.cards }, youCape: s.youCape, botDeck,
-      botCape: fits[Math.floor(Math.random() * fits.length)], youFirst: Math.random() < 0.5, level: levelOf(s.level) };
+    return Object.assign({ seed, botSeed: (seed * 7 + 13) % 2147483647, youDeck: mine.name, youDeckId: mine.id, youCards: { ...mine.cards }, youCape: s.youCape, botDeck,
+      youFirst: Math.random() < 0.5, level }, botCapeFor(botDeck, level));
+  }
+  // The bot's cape, rolled evenly from the capes its deck may bring at this level, and the version of its list built
+  // for it (bot_decks.json; the Quest Point Cape is Champion's alone). Saved with the duel, so resuming never rolls
+  // again. capeFocus: it plays towards that cape (Guard and Champion); a duel saved before it existed plays as it did.
+  function botCapeFor(deck, level) {
+    const r = LV.rollCape(deck, level, Math.random());
+    return { botCape: r.cape, botCards: { ...r.cards }, capeFocus: 1, goblin: 2 };   // goblin: 2, the Goblin of 2026-11-30 (Need, then Kill)
   }
 
   function decide(type, data) {
@@ -2416,7 +2424,8 @@ html, body { touch-action: manipulation; }
     const level = levelOf(config.level);
     agents[you] = human;
     agents[1 - you] = config.tutorial ? botAgent(tutBot())
-      : botAgent(LV.makeBot(level, config.botSeed, level === 'hard' ? { pause: 12 } : undefined), level === 'hard');
+      : botAgent(LV.makeBot(level, config.botSeed, Object.assign(level === 'hard' ? { pause: 12 } : {},
+        { focus: !!config.capeFocus && !config.story, classic: config.goblin !== 2 || !!config.story })), level === 'hard');   // story opponents play as they were tuned
     if (config.tutorial) decks[1 - you] = TUT_BOT;
     const g = new R.Game(decks, agents, config.seed, Object.assign({ capes }, config.tutorial ? TUT_RULES : {},
       config.story && config.story.location ? { locked_location: config.story.location } : {}), names);
@@ -5104,7 +5113,7 @@ html, body { touch-action: manipulation; }
     const rematch = ui.stRematch === oppId;                  // a boss fought again from the Story screen: no story moves
     const f = newConfig();
     const d = deckObj(o.deckName);
-    return Object.assign(f, { botDeck: o.deckName, botCards: o.deck ? { ...o.deck } : null, botCape: (o.capes || d.capes)[Math.floor(Math.random() * (o.capes || d.capes).length)],
+    return Object.assign(f, { botDeck: o.deckName, botCards: o.deck ? { ...o.deck } : null, botCape: (o.capes || d.capes)[Math.floor(Math.random() * (o.capes || d.capes).length)], capeFocus: 0,
       level: levelOf(o.level), story: { slot: rematch ? null : storySlot(), opp: oppId, name: o.name, ch: rematch ? bossChapter(oppId) : run.ch, location: o.location || null, rematch } });
   }
   // the chapter a boss belongs to, and the bosses you may fight again: those at the end of a road you've finished
@@ -7150,7 +7159,7 @@ html, body { touch-action: manipulation; }
       case 'menu': if (ui.g && ui.g.winner === null) stopDuel(); ui.g = null; ui.screen = 'menu'; ui.result = null; ui.oppOpen = false; cloudLook(); break;
       case 'start': runDuel(newConfig()); return;
       case 'resume': { const saved = store.get(STORE); if (saved) runDuel(saved.config, saved.decisions, saved.bot); return; }
-      case 'rematch': { if (ui.result && ui.result.online) { rematchAsk(); return; } const c = (ui.result && ui.result.config) || ui.config; const f = newConfig(); runDuel(Object.assign(f, { youDeck: c.youDeck, youDeckId: c.youDeckId, youCards: c.youCards, youCape: c.youCape, level: levelOf(c.level), botDeck: c.botDeck, botCape: deckObj(c.botDeck).capes[Math.floor(Math.random() * deckObj(c.botDeck).capes.length)] })); return; }
+      case 'rematch': { if (ui.result && ui.result.online) { rematchAsk(); return; } const c = (ui.result && ui.result.config) || ui.config; const f = newConfig(); runDuel(Object.assign(f, { youDeck: c.youDeck, youDeckId: c.youDeckId, youCards: c.youCards, youCape: c.youCape, level: levelOf(c.level), botDeck: c.botDeck }, botCapeFor(c.botDeck, levelOf(c.level)))); return; }
       case 'seeboard': if (ui.result && ui.result.g) { ui.g = ui.result.g; ui.screen = 'duel'; } break;
       case 'results': if (ui.result) ui.screen = 'result'; break;
       case 'how': case 'settings': ui.modal = what; ui.confirmReset = false; break;

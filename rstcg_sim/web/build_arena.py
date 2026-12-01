@@ -61,6 +61,8 @@ parts = {
     "/*__LOOKS__*/": read("arena_looks.js") if os.path.exists(os.path.join(HERE, "arena_looks.js")) else "window.ARENA_LOOKS = {};",
     "/*__VERSION__*/": "window.RSTCG_VERSION = %s;" % json.dumps(version_stamp()),
     "/*__ENGINESYNC__*/": engine_without_waiting(read("engine.js")),
+    # the capes each bot deck may bring and its version of its list for each (export_cards.py, from bot_capes.py)
+    "/*__BOTDECKS__*/": "window.RSTCG_BOT_DECKS = " + json.dumps(json.load(open(os.path.join(HERE, "bot_decks.json"))), separators=(",", ":")) + ";",
     "/*__BOTLEVELS__*/": read("bot_levels.js"),
 }
 for k, v in parts.items():
