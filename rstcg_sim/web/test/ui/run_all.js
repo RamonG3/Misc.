@@ -17,6 +17,7 @@ const tests = [
   ['deck wizard, PC (wizui)', [T('wizui.js')]],
   ['deck wizard, phone (wizui)', [T('wizui.js'), '892', '412']],
   ['fingers on a phone (touch)', [T('touch.js')]],
+  ['the phone flicker: no layers torn up on the table or the screen, the intro\'s board kept, no repainting pulse (flicker)', [T('flicker.js')]],
   ['every screen shape (layouts)', [T('layouts.js')]],
   ['the menu\'s tour of places (menutour)', [T('menutour.js')]],
   ['recorded spell sounds (spellsound)', [T('spellsound.js')]],

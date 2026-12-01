@@ -226,14 +226,27 @@ html.bigtext .mc-nm { font-size: 13px; padding: 4px 5px 3px; letter-spacing: -.0
 /* ---------- HandCard ---------- */
 .hc { position: absolute; width: 230px; height: 322px; border-radius: 8px; transform-origin: 50% 100%; transition: transform .15s ease-out, top .15s ease-out, box-shadow .15s; }
 .hc > .cf { transform: scale(.61333); transform-origin: 0 0; }
-.hc.ok { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 16px 3px rgba(var(--k-f3d27a),.55), 0 12px 22px rgba(0,0,0,.65); animation: pulse 1.6s ease-in-out infinite; cursor: pointer; }
+.hc.ok { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 16px 3px rgba(var(--k-f3d27a),.55), 0 12px 22px rgba(0,0,0,.65); cursor: pointer; }
+/* The playable cards' pulse: the brighter glow fades in and out on a layer of its own. Pulsing the card's own box-shadow
+   repainted every playable card every frame of your turn (MOBILE_FLICKER.md). */
+.hc.ok::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 26px 7px rgba(var(--k-f3d27a),.5); opacity: 0; animation: pulse 1.6s ease-in-out infinite; }
+.hc.sel::after, .hc.lifted::after { display: none; }
 .hc.no { box-shadow: 0 12px 22px rgba(0,0,0,.65); cursor: help; }
 .hc.no > .cf { filter: brightness(.5) saturate(.4); }
 .hc.sel { box-shadow: 0 0 0 3px var(--gold-pale), 0 0 28px 8px rgba(var(--k-f3d27a),.8), 0 22px 34px rgba(0,0,0,.75); animation: none; }
 .hc.react { box-shadow: 0 0 0 3px #9fd986, 0 0 30px 10px rgba(121,194,90,.55), 0 24px 34px rgba(0,0,0,.75); cursor: pointer; }
 .hc.toss { box-shadow: 0 0 0 3px var(--hurt), 0 0 22px 6px rgba(255,90,60,.5), 0 12px 22px rgba(0,0,0,.65); cursor: pointer; }
 .hc:not(.sel):not(.react):hover { transform: translateY(-14px) !important; z-index: 29 !important; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 2px var(--gold-hi), 0 0 24px 6px rgba(var(--k-f3d27a),.7), 0 12px 22px rgba(0,0,0,.65); } }
+@keyframes pulse { 50% { opacity: 1; } }
+/* What moves above the tilted table keeps a layer of its own (and so does the board, for the shake on a big hit). Moving
+   something that hasn't made the browser tear the rest of the screen into new layers and draw them all again, which phones
+   showed as the whole board blinking on every move (MOBILE_FLICKER.md). */
+#board .hc, #board > .bk, #board .logtab, #board .duelmenu, #board .coach { will-change: transform; }
+/* not #board itself: as one permanent layer it drew wrongly on Ramon's Pixel (menu buttons gone, the table cut into
+   pieces), though desktop and emulated Chrome were fine. ?layers=off in the address turns these off, to test on a phone. */
+html.nolayers #board .hc, html.nolayers #board > .bk, html.nolayers #board .logtab, html.nolayers #board .duelmenu, html.nolayers #board .coach { will-change: auto; }
+/* a big hit: a red flash at the screen's edges (the whole board used to shake, which tore every layer up on phones) */
+#fx .hitflash { position: absolute; left: 0; top: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(190,24,16,0) 55%, rgba(190,24,16,.6) 100%); }
 .bk { position: absolute; border-radius: 7px; overflow: hidden; }
 .bk img { display: block; width: 100%; height: 100%; }
 
@@ -445,6 +458,9 @@ html.bigtext .mc-nm { font-size: 13px; padding: 4px 5px 3px; letter-spacing: -.0
 html, body { touch-action: manipulation; }
 @keyframes zin { from { transform: scale(.85); opacity: 0; } }
 #fx { position: absolute; inset: 0; z-index: 90; pointer-events: none; }
+/* flashes drawn over the table (burstOver, cellPop): what used to scale or brighten the table's own cards and boxes */
+#fx .burst { position: absolute; pointer-events: none; border-radius: 10px; background: radial-gradient(ellipse at center, var(--c) 0%, transparent 72%); box-shadow: 0 0 22px 4px var(--c); }
+#fx .burst.cell { border-radius: 4px; background: var(--c); box-shadow: 0 0 14px 4px var(--c); }
 .float { position: absolute; font-family: var(--display); font-weight: 700; font-size: 54px; line-height: 1; animation: rise 1.3s ease-out forwards; text-shadow: 0 3px 0 rgba(0,0,0,.6), 0 0 18px currentColor; }
 .float.cape { color: var(--gold-hi); } .float.capebot { color: var(--bot-hi); }
 .float.hurt { color: var(--hurt); } .float.heal { color: var(--heal); } .float.soak { color: var(--bot-hi); font-size: 30px; }
@@ -529,7 +545,9 @@ html, body { touch-action: manipulation; }
 .dragging .veil[data-zone].dz-on, .dragging .veil[data-zone].dz-hot { outline: none; box-shadow: none; }
 .dragging .panel[data-zone].dz-hot { outline-color: #9fd986; box-shadow: 0 0 0 7px rgba(121,194,90,.16), 0 0 40px rgba(121,194,90,.6); }
 .dragging [data-zone].dz-alt.dz-hot { outline-offset: 4px; border-radius: 10px; }
-.dragging [data-zone]:not(.dz-on):not(.dz-alt):not(:has(.dz-on, .dz-alt)):not(.dz-on *) { opacity: .3; transition: opacity .12s; }
+/* no fade: a fading zone on the tilted table is split off into a layer of its own and drawn again, which phones showed as the
+   board blinking every time a card was picked up and dropped (MOBILE_FLICKER.md) */
+.dragging [data-zone]:not(.dz-on):not(.dz-alt):not(:has(.dz-on, .dz-alt)):not(.dz-on *) { opacity: .3; }
 
 /* ---------- menu, deck + cape pick, results (step 4) ---------- */
 .gp { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 8px; border-radius: 30px; background: rgb(var(--k-1a1410)); border: 2px solid var(--gold); font-family: var(--display); font-weight: 700; color: var(--gold-hi); box-shadow: 0 4px 12px rgba(0,0,0,.6); white-space: nowrap; }
@@ -857,7 +875,7 @@ html, body { touch-action: manipulation; }
 @keyframes ifirst { 0% { opacity: 0; transform: scale(1.3); } 15% { opacity: 1; transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; } }
 .skip { position: absolute; left: 1440px; top: 30px; z-index: 80; height: 44px; padding: 0 18px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) {
-  .iw, .hc.deal, .bk.deal, .dealback, .capeback, .hc.ok, .rv-card, .rv-lbl, .thinking i { animation: none !important; }
+  .iw, .hc.deal, .bk.deal, .dealback, .capeback, .hc.ok, .hc.ok::after, .rv-card, .rv-lbl, .thinking i { animation: none !important; }
   .dealback, .capeback { display: none; }
 }
 /* ---------- Story Mode ---------- */
@@ -1732,10 +1750,35 @@ html, body { touch-action: manipulation; }
     if (o.onStart) setTimeout(o.onStart, o.delay || 0);
     return done(a).then(() => { if (o.onLand) o.onLand(); if (!o.keep) el.remove(); return el; });
   }
+  // ---- inside the tilted table, only things that repaint may move (MOBILE_FLICKER.md) ----
+  // A transform, opacity or filter animation on anything in .plane makes the browser cut the table's one layer into new
+  // layers and draw them again (and stitch them back when it ends); phones showed that as the whole board blinking. So on the
+  // table a nudge moves margins or offsets, a flash is a glow or colour, and anything that scales or fades is drawn over the
+  // table in #fx instead. web/test/ui/flicker.js fails if one creeps back in.
+  const inPlane = (el) => !!(el && el.closest && el.closest('.plane'));
+  function nudgeKF(el, pts) {               // [[x, y] | [x, y, offset], ...] -> keyframes moving el without a transform
+    const abs = getComputedStyle(el).position === 'absolute';
+    return pts.map(([x, y, o]) => Object.assign(abs ? { marginLeft: `${x}px`, marginTop: `${y}px` } : { left: `${x}px`, top: `${y}px` }, o == null ? {} : { offset: o }));
+  }
+  function burstOver(el, col, from = 1.14, dur = 300) {   // a flash of light drawn over a table element (in #fx, flat)
+    const r = stageXY(el);
+    if (!r.w || !r.h) return;
+    const d = fxAdd('burst', '', `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--c:${col}`);
+    done(d.animate([{ transform: `scale(${from})`, opacity: 1 }, { transform: 'scale(1)', opacity: 0 }], { duration: dur, easing: 'ease-out' })).then(() => d.remove());
+  }
+  function cellPop(el, col, dur) {            // a cape box popping in: a copy drawn over the table grows past it and settles
+    const r = stageXY(el);
+    if (!r.w || !r.h) return;
+    const d = fxAdd('burst cell', '', `left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;--c:${col}`);
+    done(d.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.6)', opacity: 1, offset: 0.4 }, { transform: 'scale(1)', opacity: 0 }],
+      { duration: dur, easing: 'cubic-bezier(.2,.9,.3,1.2)' })).then(() => d.remove());
+  }
   function pop(el) {
     if (!el) return;
     el.style.visibility = '';
-    if (!el.classList.contains('hc')) el.animate([{ transform: 'scale(1.14)', filter: 'brightness(1.7)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 300, easing: 'ease-out' });
+    if (el.classList.contains('hc')) return;
+    if (inPlane(el)) burstOver(el, 'rgba(255,240,200,.55)');
+    else el.animate([{ transform: 'scale(1.14)', filter: 'brightness(1.7)' }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 300, easing: 'ease-out' });
   }
   const hide = (el) => { if (el) el.style.visibility = 'hidden'; return el; };
   function floatAt(text, kind, x, y, size) {
@@ -1755,7 +1798,10 @@ html, body { touch-action: manipulation; }
     done(a).then(() => d.remove());
   }
   function shake(el, px, dur) {
-    if (el) el.animate([{ translate: '0 0' }, { translate: `${-px}px 0` }, { translate: `${px * 0.8}px 0` }, { translate: `${-px * 0.5}px 0` }, { translate: `${px * 0.3}px 0` }, { translate: '0 0' }], { duration: dur });
+    if (!el) return;
+    const xs = [0, -px, px * 0.8, -px * 0.5, px * 0.3, 0];
+    if (inPlane(el)) el.animate(nudgeKF(el, xs.map((x) => [x, 0])), { duration: dur });
+    else el.animate(xs.map((x) => ({ translate: `${x}px 0` })), { duration: dur });     // #board has a layer of its own: this costs nothing
   }
   function glow(el, col, dur) {
     if (el) el.animate([{ boxShadow: `0 0 0 0 ${col}` }, { boxShadow: `0 0 0 4px ${col}, 0 0 40px 6px ${col}` }, { boxShadow: `0 0 0 0 ${col}` }], { duration: dur, easing: 'ease-out' });
@@ -2014,7 +2060,7 @@ html, body { touch-action: manipulation; }
         d.remove();
       } else if (e.style === 'melee') {
         const w = fromWeapon ? slotCard(e.by, 'weapon') : null;
-        if (w) w.animate([{ transform: 'none' }, { transform: `translate(${(b.x - a.x) * 0.18}px,${(b.y - a.y) * 0.18}px) rotate(${b.x > a.x ? 10 : -10}deg) scale(1.16)`, offset: 0.45 }, { transform: 'none' }], { duration: D(460), easing: 'ease-in-out' });
+        if (w) w.animate(nudgeKF(w, [[0, 0], [(b.x - a.x) * 0.18, (b.y - a.y) * 0.18, 0.45], [0, 0]]), { duration: D(460), easing: 'ease-in-out' });
         await sleep(D(200));
         const s = fxAdd('proj', `<svg class="slashp" viewBox="0 0 180 180" aria-hidden="true"><path d="M30 40 L150 120" stroke="${col}" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M42 20 L162 100" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M18 62 L138 142" stroke="${col}" stroke-width="7" stroke-linecap="round" fill="none"/></svg>`,
           `transform:translate(${b.x}px,${b.y}px)`);
@@ -2057,7 +2103,10 @@ html, body { touch-action: manipulation; }
       ring(p, col, 150, D(520));
       shake(at(`${t}:deck`), 12, D(360)); shake(at(`${t}:deckn`), 8, D(360));
       glow(at(`${t}:mat`), e.amount ? 'rgba(255,110,80,.45)' : 'rgba(156,195,230,.45)', D(520));
-      if (e.amount >= 6) shake($('#board'), 6, D(300));
+      if (e.amount >= 6) {
+        const f = fxAdd('hitflash', '', `width:${SW()}px;height:${SH()}px`);
+        done(f.animate([{ opacity: 1, translate: '-6px 0' }, { translate: '5px 0', offset: 0.25 }, { translate: '-3px 0', offset: 0.5 }, { opacity: 0, translate: '0 0' }], { duration: D(450), easing: 'ease-out' })).then(() => f.remove());
+      }
       if (e.soaked) {
         const sr = R0[`${t}:shield:card`] || R0[`${t}:shield`];
         if (sr) { ring(mid(sr), '#9cc3e6', 110, D(460)); floatAt(`${e.soaked} soaked`, 'soak', sr.x + 6, sr.y + 40); }
@@ -2130,14 +2179,16 @@ html, body { touch-action: manipulation; }
         if (!t.num) return;
         t.num.textContent = `${Math.min(v, 99)}/${t.need}`;
         t.num.style.color = v >= t.need ? 'var(--gold-pale)' : v ? (mine ? 'var(--gold-hi)' : 'var(--bot-hi)') : 'var(--faint)';
-        t.num.animate([{ transform: 'scale(1.7)', textShadow: `0 0 16px ${ringCol}` }, { transform: 'scale(1)', textShadow: '0 0 0 transparent' }], { duration: E(420), easing: 'cubic-bezier(.2,.9,.3,1)' });
+        // on the table: it glows (a scale would split the table's layer); the pop itself is a flash drawn over it
+        t.num.animate([{ textShadow: `0 0 16px ${ringCol}, 0 0 4px ${ringCol}` }, { textShadow: '0 0 0 transparent' }], { duration: E(420), easing: 'cubic-bezier(.2,.9,.3,1)' });
+        burstOver(t.num, ringCol, 1.7, E(420));
       };
       if (up) {
         glow(panel, hue, E(1000));
         t.row.animate([{ backgroundColor: mine ? 'rgba(243,210,122,.28)' : 'rgba(156,195,230,.24)' }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: E(900), easing: 'ease-out' });
       }
       if (t.bar) {                                      // long goals: the bar fills
-        const a = t.bar.animate([{ width: t.bar.style.width, filter: 'brightness(2)' }, { width: t.barTo, filter: 'brightness(1)' }], { duration: E(700), easing: 'cubic-bezier(.3,.7,.3,1)' });
+        const a = t.bar.animate([{ width: t.bar.style.width, boxShadow: `0 0 12px 3px ${ringCol}` }, { width: t.barTo, boxShadow: '0 0 0 0 transparent' }], { duration: E(700), easing: 'cubic-bezier(.3,.7,.3,1)' });
         t.bar.style.width = t.barTo;
         sfx(up ? 'tick' : 'drain', { n: t.to / (t.need || 1), bot: !mine, pan });
         await done(a);
@@ -2153,12 +2204,14 @@ html, body { touch-action: manipulation; }
           const r = stageXY(el), c = mid(r);
           t.spot = c;
           if (up) {
-            el.animate([{ transform: 'scale(.2)', opacity: 0, filter: 'brightness(3)' }, { transform: 'scale(1.6)', opacity: 1, filter: 'brightness(2.4)', offset: 0.4 }, { transform: 'scale(1)', opacity: 1, filter: 'brightness(1)' }],
+            // the box lights up where it is; the pop-in is drawn over it in #fx (see inPlane)
+            el.animate([{ boxShadow: `0 0 0 3px #fff, 0 0 18px 6px ${ringCol}` }, { boxShadow: `0 0 0 2px ${ringCol}, 0 0 12px 3px ${ringCol}`, offset: 0.4 }, { boxShadow: '0 0 0 0 transparent' }],
               { duration: E(t.wear ? 700 : 560), easing: 'cubic-bezier(.2,.9,.3,1.2)' });
+            cellPop(el, ringCol, E(t.wear ? 700 : 560));
             ring(c, ringCol, t.wear ? 120 : 76, E(600));
             sfx('tick', { n: v / (t.need || 1), bot: !mine, wear: !!t.wear, pan });
           } else {
-            el.animate([{ backgroundColor: '#ff7a63', transform: 'scale(1.15)' }, { transform: 'scale(1)' }], { duration: E(420), easing: 'ease-out' });
+            el.animate([{ backgroundColor: '#ff7a63', boxShadow: '0 0 10px 2px #ff7a63' }, { boxShadow: '0 0 0 0 transparent' }], { duration: E(420), easing: 'ease-out' });
             sfx('drain', { pan });
           }
           bump(v);
@@ -2247,7 +2300,12 @@ html, body { touch-action: manipulation; }
     await Promise.race([sleep(INTRO_LEN * 1000), new Promise((ok) => { ui.skipIntro = ok; })]);
     ui.intro = false; ui.skipIntro = null;
     (ui.introSounds || []).forEach(clearTimeout);
+    unwrapIntro();
   }
+  // The board dealt in the intro is the board you play on. Its pieces came in wrapped (.iw, each wrapper animated in); left
+  // wrapped, the next redraw found none of them and built the whole board again, every picture with it, just as the duel
+  // started, which phones showed as no board at all until then (MOBILE_FLICKER.md).
+  function unwrapIntro() { document.querySelectorAll('#board .iw').forEach((w) => w.replaceWith(...w.childNodes)); }
 
   // =====================================================================================
   // Tutorial: a scripted first duel. The hands and decks are stacked, the bot follows a script, and a
@@ -3588,7 +3646,7 @@ html, body { touch-action: manipulation; }
         const { left, top, rot, z } = pos[k];
         const d = DEAL_START + k * DEAL_STEP + DEAL_STEP / 2;
         const dc = proj(1670, ROW.you + 120), dx = dc.x - (left + 115), dy = dc.y - (top + 161);
-        return `<div class="hc deal" style="left:${left}px;top:${top}px;--rot:${rot}deg;transform:rotate(${rot}deg);z-index:${z};--d:${d}s;--dx:${dx}px;--dy:${dy}px;box-shadow:0 12px 22px rgba(0,0,0,.65)">
+        return `<div class="hc deal" data-zoom="${esc(n)}" style="left:${left}px;top:${top}px;--rot:${rot}deg;transform:rotate(${rot}deg);z-index:${z};--d:${d}s;--dx:${dx}px;--dy:${dy}px;box-shadow:0 12px 22px rgba(0,0,0,.65)">
           ${cardFace(n)}<img class="dealback" src="${CREST}" alt="" style="--d2:${d + 0.5}s"></div>`;
       }).join('');
     }
@@ -7673,6 +7731,7 @@ html, body { touch-action: manipulation; }
   const touchMQ = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
   const setTouch = () => document.documentElement.classList.toggle('touch', !!(touchMQ && touchMQ.matches));
   setTouch();
+  if (/[?&]layers=off\b/.test(location.search)) document.documentElement.classList.add('nolayers');   // see .nolayers in the CSS
   if (touchMQ && touchMQ.addEventListener) touchMQ.addEventListener('change', setTouch);
   window.addEventListener('resize', () => {
     const was = `${stageW}x${stageH}`;

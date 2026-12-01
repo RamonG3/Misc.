@@ -50,7 +50,8 @@ Read `HANDOFF.md` before starting. If the job is AI opponents, also read `BOTS_B
 ```
 python web/build_arena.py                 # build web/dist/arena.html (about 3 MB)
 python web/build_netlify.py               # then the installable app in web/dist/netlify/ (deploy that folder)
-node web/test/ui/run_all.js               # every regression test (42 of them, ~45 min); must end "all passed"
+node web/test/ui/run_all.js               # every regression test (43 of them, ~45 min); must end "all passed"
+node web/test/ui/flicker.js               # the phone flicker: no layers torn up on the table or the screen, the intro's board kept (~1.5 min); "all passed"
 node web/test/ui/tour.js 892 412          # screenshots of every screen at one window size (here a Pixel held sideways)
 node web/test/bot_speed.js 4              # Champion's thinking time in the page, with Chrome's CPU slowed 4x
 node web/test/arena_play.js 3             # just full duels by mouse; must report "no page errors"
@@ -104,6 +105,12 @@ python simulate.py 300                    # Python simulator, starter decks
 
 **Rendering is string templates.** `render()` rebuilds `#board` from `ui` state.
 - Menus are swapped in with `innerHTML`. A duel that is already showing is redrawn **in place** by `morphInto()`: kept elements get only their differences, matched by `id`, `data-at`, `data-bh` or `data-zoom` (then by position). Rebuilding the tilted table from scratch made phones blink. `window.__arena.morphCheck()` compares the result with a board drawn from scratch; `arena_play.js` and `touch.js` call it.
+- **Keep the browser's layers still (MOBILE_FLICKER.md, 2026-12-01).** Phones blink whenever the browser has to tear its layers up and draw them again, which desktop Chrome hides. `node web/test/ui/flicker.js` guards it. The rules:
+  - **Inside the tilted table (`.plane`), animate only what repaints:** colours, shadows, margins or offsets. Never `transform`, `translate`, `scale`, `rotate`, `opacity` or `filter` (WAAPI, CSS animation or transition): each one cuts the table's layer into new pieces. Use `inPlane(el)`, `nudgeKF(el, points)` (moves without a transform) and `burstOver(el, col)` / `cellPop` (a flash drawn over the table, in `#fx`). The intro's `.iw` wrappers are the one exception.
+  - **Something that moves above the table needs a layer of its own** (`will-change: transform`: `#board .hc`, `#board > .bk`, `.logtab`, `.duelmenu`, `.coach`). A new kind of moving thing in the flat layer: give it one, or everything drawn after it becomes a new full-screen layer while it moves (`flicker.js` names the element).
+  - **Never `#board` itself.** As one permanent layer it drew wrongly on Ramon's Pixel (v39: menu buttons invisible but tappable, the table cut into pieces), though desktop and emulated Chrome were fine. So nothing shakes the whole board: a big hit flashes red at the screen's edges (`.hitflash` in `#fx`). `?layers=off` in the address turns the permanent layers off (`html.nolayers`), for checking on a phone.
+  - **Pulses fade an overlay's opacity** (`.hc.ok::after`), never a box-shadow.
+  - **The intro's board is the board you play on:** `unwrapIntro()` keeps the wrapped pieces, and anything the intro draws differently must carry the same `morphInto` key as its later self (the dealt hand cards carry `data-zoom`).
 - So an element a duel animation holds on to can survive the next render. That is fine as long as WAAPI animations on board elements don't use `fill: 'forwards'`.
 - Each screen is a function in the `SCREENS` map: `menuHTML`, `pickHTML`, `decksHTML`, `editorHTML`, `wizHTML`, `packsHTML`, `duelHTML`, and so on.
 - `SWEEP` sets how menu screens slide between each other. Story Mode's screens (`STORY_FADE`, and its duels) dip through black instead (`runFade`), and a scene's change of place crossfades its backdrop (`BG_FADE`).
@@ -222,6 +229,7 @@ python simulate.py 300                    # Python simulator, starter decks
 
 ## Gotchas already paid for
 
+- **The board blinking on phones was the browser's layers being torn up and drawn again,** not slow loading (2026-12-01). An APK wouldn't change it. See "Keep the browser's layers still" above; Chrome's `LayerTree` (DevTools Protocol) shows which element each new layer belongs to and why.
 - **A hex colour in new chrome CSS or a template won't follow the colour theme.** Use a `--k-` token (see "Colour themes"). A card face, a seat's colour or a colour that means something stays a literal on purpose.
 
 - **`zoom` on an absolutely positioned element also scales its `left`/`top`.** Wrap it in an abs-positioned div and zoom the inner element. This is how the discard pile vanished once.
