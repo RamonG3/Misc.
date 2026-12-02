@@ -22,6 +22,10 @@
  *                          the rest THEME_COST each, once; the bank logs theme:<id>; a profile lists them in `themes`
  *   ownedThemes(list)      a list of theme ids cleaned to the bought ones; cleanTheme(id) -> an id that exists
  *   lookKey(look)          the portrait to show for { face, tone, outfit } ('wizard_A_light', 'necromancer')
+ *   TOURNEY_PRIZE          Tournament Mode (TOURNAMENT_BRIEF.md, 2026-12-02): the packs winning one gives, by difficulty
+ *                          (the bot level). Each prize pack has a key, '<tournament id>:<level>:<n>' (n from 1; tourneyKeys),
+ *                          listed in a profile's tourney.got when won and tourney.opened when opened; at the bank, pack
+ *                          { tourney: key } opens it, once ever (tpack:<key>). tourneyPack(key) -> { id, level, n } or null
  *   GIFTS                  starter decks added after the game began (Necromancy, 2026-11-27; Ramon: players who began
  *                          before it get it too): each is given once, the deck and its cards (not basic materials).
  *                          The bank logs it as gift:<deck>; a profile lists the ones it has had in `gifts`
@@ -36,6 +40,13 @@
   const PACK_COST = 200;
   const PAY = { win: 100, loss: 50 };
   const SLACK_GP = 500;                 // draws pay 50 and aren't counted anywhere; and a little room besides
+  const TOURNEY_PRIZE = { easy: 3, normal: 4, hard: 6 };   // Ramon, 2026-12-02: Goblin 3, Guard 4, Champion 6
+  // a tournament's id is 't' and its seed; a 16-player one (for later) adds 'x16'
+  function tourneyPack(key) {
+    const m = typeof key === 'string' && /^(t\d{1,10}(?:x16)?):(easy|normal|hard):(\d{1,2})$/.exec(key);
+    return m && +m[3] >= 1 && +m[3] <= TOURNEY_PRIZE[m[2]] ? { id: m[1], level: m[2], n: +m[3] } : null;
+  }
+  const tourneyKeys = (id, level) => Array.from({ length: TOURNEY_PRIZE[level] || 0 }, (_, k) => `${id}:${level}:${k + 1}`);
   // chapter 3 is keyed by the card, not the road: Lord Daquarius's rack gives one per win, either road (story.js rewardBy)
   const STORY_REWARDS = { 'ch1:A': 'Claws of Guthix', 'ch1:B': 'Shield of Arrav', 'ch2:A': 'White Knight Armor', 'ch2:B': 'Cabbage Armor',
     'ch3:bow': 'Kinshra Shortbow', 'ch3:sword': 'Kinshra Sword', 'ch3:staff': 'Kinshra Battlestaff' };
@@ -126,15 +137,21 @@
       const duels = whole(p.wins) + whole(p.losses) + whole(on.wins) + whole(on.losses);
       const why = [];
       let rewardGP = 0, rewardPacks = 0;
+      // Tournament Mode: its duels pay no GP but give XP; a won tournament's prize packs count like a skill's free packs
+      const tn = p.tourney && typeof p.tourney === 'object' ? p.tourney : {};
+      const tDuels = whole(tn.duels), tKeys = [...new Set(Array.isArray(tn.got) ? tn.got : [])].map(tourneyPack).filter(Boolean);
+      const tWon = new Set(tKeys.map((k) => k.id)).size;
+      if (tWon * 3 > tDuels) why.push(`${tWon} tournaments won from ${tDuels} tournament duels`);
+      else rewardPacks += tKeys.length;
       const xp = p.skills && typeof p.skills === 'object' && p.skills.xp && typeof p.skills.xp === 'object' ? p.skills.xp : {};
       if (SK) {
         const clean = {};
         let total = 0;
         for (const s of SK.SKILLS) { clean[s] = whole(xp[s]); total += clean[s]; }
-        if (total > SK.DUEL_MAX * duels + SK.DUEL_MAX) why.push(`${total} XP from ${duels} duels`);
+        if (total > SK.DUEL_MAX * (duels + tDuels) + SK.DUEL_MAX) why.push(`${total} XP from ${duels + tDuels} duels`);
         else {
           const a = SK.allowed(clean);
-          rewardGP = a.gp; rewardPacks = a.packs;
+          rewardGP = a.gp; rewardPacks += a.packs;
           for (const card of Object.keys(a.cards || {})) given[card] = (given[card] || 0) + 1;
         }
       }
@@ -154,7 +171,7 @@
       THEMES, THEME_COST, ownedThemes, themeBuyable, cleanTheme };
   }
 
-  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, GIFTS, OUTFITS, LOOK_COST, FACES, TONES, cleanLook, lookKey, ownedLooks, buyable,
+  const api = { make, SLOTS, LEGEND_ODDS, PACK_COST, PAY, STORY_REWARDS, TOURNEY_PRIZE, tourneyPack, tourneyKeys, GIFTS, OUTFITS, LOOK_COST, FACES, TONES, cleanLook, lookKey, ownedLooks, buyable,
     THEMES, THEME_COST, ownedThemes, themeBuyable, cleanTheme };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.RSTCGPacks = api;

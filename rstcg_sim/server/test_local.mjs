@@ -383,6 +383,31 @@ console.log(`rematches: offered, taken up, withdrawn, replaced, raced`);
     ok(r.body.bank.coll['Mithril Battleaxe'] === 1, 'a skill card asked for again gives no second copy');
     await expectError(fay, { op: 'pack', skill: 'Attack:50' }, 'bad', 'a card reward is not a pack');
   }
+  {   // Tournament Mode (TOURNAMENT_BRIEF.md): a won tournament's prize packs, opened by the server, each key once ever
+    const b0 = (await call(fay, { op: 'bank' })).body.bank;
+    r = await call(fay, { op: 'pack', tourney: 't2026:hard:6' });
+    ok(r.status === 200 && r.body.cards.length === 6 && r.body.bank.gp === b0.gp && r.body.bank.packs === b0.packs + 1, `a tournament's prize pack, free: ${J(r.body.bank)}`);
+    const again = await call(fay, { op: 'pack', tourney: 't2026:hard:6' });
+    ok(J(again.body.cards) === J(r.body.cards) && again.body.bank.packs === b0.packs + 1, 'the same prize pack asked for again: the same cards, no second pack');
+    r = await call(fay, { op: 'pack', tourney: 't2026:hard:5' });
+    ok(r.status === 200 && r.body.bank.packs === b0.packs + 2, 'the next prize pack of the same tournament');
+    await expectError(fay, { op: 'pack', tourney: 't2026:hard:7' }, 'bad', 'a Champion tournament gives six packs, not seven');
+    await expectError(fay, { op: 'pack', tourney: 't2026:easy:4' }, 'bad', 'a Goblin tournament gives three');
+    await expectError(fay, { op: 'pack', tourney: 'pack:abcdefgh' }, 'bad', 'a tournament key, or nothing');
+    r = await call(fay, { op: 'pack', tourney: 't77x16:normal:4' });
+    ok(r.status === 200 && r.body.bank.packs === b0.packs + 3, 'a sixteen-player tournament\'s pack (for later)');
+    ok((await call(fay, { op: 'bank' })).body.bank.gp === b0.gp, 'prize packs cost nothing');
+  }
+  {   // a device that won tournaments before it went online: plausible() counts their packs and their duels' XP
+    const P3 = G.PK.make(G.S.CARDS, G.PD.set1, G.PD.decks, (await import(path.join(HERE, 'supabase/functions/duel/gen/skills.js'))).default);
+    const base = { gp: 0, packs: 0, wins: 2, losses: 2, coll: P3.starter().coll };
+    const got = G.PK.tourneyKeys('t5', 'hard');
+    ok(P3.plausible({ ...base, packs: 10, tourney: { got, opened: got, duels: 3 } }).ok && !P3.plausible({ ...base, packs: 10 }).ok,
+      "a won tournament's six packs don't count as bought");
+    ok(!P3.plausible({ ...base, packs: 10, tourney: { got, opened: got, duels: 2 } }).ok, 'but a tournament won in two duels is doubted');
+    ok(P3.plausible({ ...base, skills: { xp: { Attack: 22000 } }, tourney: { got: [], duels: 3 } }).ok
+      && !P3.plausible({ ...base, skills: { xp: { Attack: 22000 } } }).ok, "a tournament's duels count for the XP they gave");
+  }
   {   // a device whose skills earned GP and packs before it went online: plausible() counts them
     const P2 = G.PK.make(G.S.CARDS, G.PD.set1, G.PD.decks, (await import(path.join(HERE, 'supabase/functions/duel/gen/skills.js'))).default);
     const base = { gp: 0, packs: 0, wins: 30, losses: 30, coll: P2.starter().coll };

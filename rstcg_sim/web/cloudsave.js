@@ -18,6 +18,8 @@
  *       themes                              both lists (the colour themes owned: bought once, never lost)
  *       skills                              xp: each skill, theirs plus what was gained here; got and opened (the
  *                                           level rewards given, the free packs opened): both lists (skills.js)
+ *       tourney                             Tournament Mode: duels, theirs plus what was played here; got and opened
+ *                                           (the prize packs won and opened): both lists (packs.js TOURNEY_PRIZE)
  *       anything else                       ours if it changed here, otherwise theirs
  *
  *   await RSTCGCloud.sync(dev)              one visit to the server for a signed-in device:
@@ -126,6 +128,13 @@
     for (const k of ['got', 'opened']) out[k] = [...new Set([...list(R[k]), ...list(L[k])])];
     return out;
   }
+  // Tournament Mode (2026-12-02): the duels played add up; a prize won or a prize pack opened on either device stays so.
+  function tourney(B, L, R) {
+    const out = { ...R, ...L };
+    out.duels = plus(B.duels, L.duels, R.duels);
+    for (const k of ['got', 'opened']) out[k] = [...new Set([...list(R[k]), ...list(L[k])])];
+    return out;
+  }
   function merge(base, local, remote) {
     const B = obj(base), L = obj(local), R = obj(remote);
     const out = {};
@@ -144,6 +153,7 @@
       else if (k === 'looks') out.looks = [...new Set([...list(R.looks), ...list(L.looks)])];
       else if (k === 'themes') out.themes = [...new Set([...list(R.themes), ...list(L.themes)])];
       else if (k === 'skills') out.skills = skills(obj(B.skills), obj(L.skills), obj(R.skills));
+      else if (k === 'tourney') out.tourney = tourney(obj(B.tourney), obj(L.tourney), obj(R.tourney));
       else if (!same(L[k], B[k])) { if (L[k] !== undefined) out[k] = L[k]; }           // changed here: ours
       else if (R[k] !== undefined) out[k] = R[k];                                      // otherwise theirs
     }

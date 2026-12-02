@@ -34,6 +34,9 @@
 //                                    like bot duels), each key once ever (SKILLS_BRIEF.md, EXCLUSIVES_BRIEF.md)
 //   pack { skill: 'Attack:40:1' } -> { bank, cards }        a skill level's free pack, opened by the server: each key once
 //                                    ever, and asking again gives the same cards
+//   pack { tourney: 't123:hard:1' } -> { bank, cards }    a won tournament's prize pack (packs.js TOURNEY_PRIZE, tourneyPack;
+//                                    TOURNAMENT_BRIEF.md), as the device reports winning it (believed, like bot duels):
+//                                    opened by the server, each key once ever (tpack:<key>), asking again gives the same cards
 //   look { id: 'wizard' }         -> { bank, looks }       buy a portrait's outfit (packs.js OUTFITS, ICONS_BRIEF.md): 100 GP,
 //                                    once ever (look:<id>). `bank` answers carry `looks` too: the outfits owned (a reset
 //                                    keeps them). A deck taken online carries the player's look ({ face, tone, outfit }),
@@ -392,11 +395,14 @@ const OPS = {
     await bankOrOops(uid);
     const skill = typeof b.skill === 'string' ? b.skill : null;
     if (skill !== null && !SKM.isPack(skill)) throw new Oops('bad', 'Unknown request.');
-    const free = b.free === true, ref = skill ? `skill:${skill}` : free ? 'free' : String(b.ref || '');
-    if (!skill && !free && !/^pack:[\w-]{8,40}$/.test(ref)) throw new Oops('bad', 'Unknown request.');
+    const tourney = skill === null && typeof b.tourney === 'string' ? b.tourney : null;
+    if (tourney !== null && !PK.tourneyPack(tourney)) throw new Oops('bad', 'Unknown request.');
+    const prize = skill || tourney;                // a pack that was earned: free, and the server's to roll
+    const free = !prize && b.free === true, ref = skill ? `skill:${skill}` : tourney ? `tpack:${tourney}` : free ? 'free' : String(b.ref || '');
+    if (!prize && !free && !/^pack:[\w-]{8,40}$/.test(ref)) throw new Oops('bad', 'Unknown request.');
     const cards = {};
     for (const c of P.roll(rnd)) cards[c.name] = (cards[c.name] || 0) + 1;
-    const r = await rpc('bank_apply', { p_user: uid, p_ref: ref, p_kind: skill ? 'skill-pack' : free ? 'free' : 'pack', p_gp: free || skill ? 0 : -PK.PACK_COST, p_cards: cards, p_packs: 1, p_free: free && !skill });
+    const r = await rpc('bank_apply', { p_user: uid, p_ref: ref, p_kind: skill ? 'skill-pack' : tourney ? 'tourney-pack' : free ? 'free' : 'pack', p_gp: free || prize ? 0 : -PK.PACK_COST, p_cards: cards, p_packs: 1, p_free: free });
     if (!r.ok) {
       if (r.why === 'short') throw new Oops('short', `A pack costs ${PK.PACK_COST} GP.`, 409);
       if (r.why === 'free') throw new Oops('free', 'Your free pack has already been opened.', 409);

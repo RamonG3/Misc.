@@ -141,6 +141,14 @@ const tick = () => new Promise((r) => setImmediate(r));
       check('merge: skill XP from both devices adds up', km.xp.Attack === 400 && km.xp.Magic === 300 && km.xp.Cooking === 80, JSON.stringify(km.xp));
       check('merge: skill rewards given and packs opened on either device', km.got.includes('Attack:10') && km.got.includes('Attack:20') && km.opened.includes('Attack:40:1'), JSON.stringify(km));
     }
+    {   // Tournament Mode (2026-12-02): tournament duels add up from both devices; prizes won or packs opened on either stay so
+      const tb = { tourney: { duels: 3, got: ['t1:easy:1', 't1:easy:2', 't1:easy:3'], opened: ['t1:easy:1'] } };
+      const tl = clone(tb); tl.tourney.duels = 6; tl.tourney.got.push('t2:hard:1'); tl.tourney.opened.push('t1:easy:2');
+      const tr = clone(tb); tr.tourney.duels = 5; tr.tourney.opened.push('t1:easy:3');
+      const tm = C.merge(tb, tl, jsonb(tr)).tourney;
+      check('merge: tournament duels from both devices add up', tm.duels === 8, JSON.stringify(tm));
+      check('merge: prizes won and packs opened on either device', tm.got.length === 4 && tm.got.includes('t2:hard:1') && tm.opened.length === 3, JSON.stringify(tm));
+    }
     check('merge: an old save with no story merges as it is', C.same(C.merge({ gp: 1 }, { gp: 1 }, { gp: 1 }), { gp: 1 }));
     const reset = C.merge(base, START(), jsonb(clone(base)));
     check('merge: a reset here resets the save', reset.gp === 0 && reset.wins === 0 && reset.losses === 0 && !reset.packs && !reset.online.wins && !reset.tutorial && !reset.lastPack &&

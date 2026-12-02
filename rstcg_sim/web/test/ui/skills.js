@@ -104,6 +104,55 @@ const ok = (c, m) => { checks += 1; if (!c) { failures += 1; console.log('FAIL '
   const folder = path.join(__dirname, '..', '..', '..', 'art', 'skills');
   if (fs.existsSync(folder)) ok(jingles === 10 && icons === 10, `the build has all ten skills' icons and jingles (${icons} icons, ${jingles} skills' jingles): python web/arena_skills.py, then build`);
   console.log(jingles ? `${jingles} skills' jingles and ${icons} icons packed` : 'no jingles packed in this build: the level-up plays the synthesized fanfare');
+
+  // ---------- how loud a jingle is (Ramon, 2026-12-02: everything on Low, then a jingle "at full blast") ----------
+  // Measured through the mixer, unheard. A jingle sits with the effects: no louder than an average spell, turned
+  // down by the Sound effects setting exactly as a spell is, and silent with it Off. `st` is the loudest 400 ms.
+  {
+    const lv = await page.evaluate(async () => {
+      const A = window.RSAudio, C = window.__arena.CARDS, J = (window.ARENA_SKILLS && window.ARENA_SKILLS.jingles) || {};
+      const spells = A.clips.filter((n) => C[n] && C[n].kind === 'spell'), js = [];
+      for (const s of Object.keys(J)) for (const w of ['lo', 'hi']) if (J[s][w]) js.push([s, w]);
+      await A.warm(spells.concat(js.map(([s, w]) => `jingle:${s}:${w}`)));
+      const o = { spells: {}, jingles: {} };
+      for (const n of spells) o.spells[n] = await A.measure(() => A.clip(n, { v: window.__arena.clipV(n) }), 5);
+      for (const [s, w] of js) o.jingles[`${s} ${w}`] = await A.measure(() => A.jingle(s, w === 'hi'), 10);
+      const keep = window.ARENA_SKILLS && window.ARENA_SKILLS.jingles;          // the stand-in, as a page without them plays it
+      if (keep) window.ARENA_SKILLS.jingles = {};
+      o.fanfare = await A.measure(() => A.jingle('Attack', false), 4);
+      if (keep) window.ARENA_SKILLS.jingles = keep;
+      const one = js.length ? () => A.jingle(js[0][0], js[0][1] === 'hi') : () => A.jingle('Attack', false), sp = spells[0];
+      for (const set of ['med', 'low']) {
+        const sfx = { med: 0.8, low: 0.4 }[set];
+        o['jingle ' + set] = await A.measure(one, 10, { sfx });
+        if (sp) o['spell ' + set] = await A.measure(() => A.clip(sp), 5, { sfx });
+      }
+      o.off = await A.measure(one, 10, { sfx: 0 });
+      o.logged = A.clipLog.length; o.ducked = A.ducked;
+      return o;
+    });
+    const avg = (o, k) => { const v = Object.values(o).map((x) => x[k]); return v.reduce((a, b) => a + b, 0) / Math.max(v.length, 1); };
+    const sm = avg(lv.spells, 'st'), names = Object.keys(lv.jingles), jm = avg(lv.jingles, 'st');
+    if (names.length) {
+      console.log(`jingles' loudest 400 ms: ${jm.toFixed(1)} dB on average (${Math.min(...names.map((n) => lv.jingles[n].st))} to ${Math.max(...names.map((n) => lv.jingles[n].st))}); the spells ${sm.toFixed(1)} dB`);
+      if (Object.keys(lv.spells).length) {
+        ok(jm <= sm && jm > sm - 5, `the jingles should sit with the effects, a little under an average spell (jingles ${jm.toFixed(1)} dB, spells ${sm.toFixed(1)} dB)`);
+        ok(names.every((n) => lv.jingles[n].st < sm + 1.5), `a jingle is louder than an average spell: ${names.filter((n) => lv.jingles[n].st >= sm + 1.5).map((n) => `${n} ${lv.jingles[n].st}`).join(', ')}`);
+      }
+      ok(names.every((n) => lv.jingles[n].peak < -1), `a jingle peaks too high: ${names.filter((n) => lv.jingles[n].peak >= -1).map((n) => `${n} ${lv.jingles[n].peak}`).join(', ')}`);
+    }
+    if (Object.keys(lv.spells).length) ok(lv.fanfare.st <= sm + 1.5 && lv.fanfare.st > sm - 6, `the stand-in fanfare should sit with the effects too (${lv.fanfare.st} dB, spells ${sm.toFixed(1)} dB)`);
+    const jd = lv['jingle med'].rms - lv['jingle low'].rms;
+    ok(Math.abs(jd - 6) < 1.5, `Sound effects Low should take a jingle 6 dB under Medium, as it does every effect (${jd.toFixed(1)} dB${lv['spell med'] ? `; a spell ${(lv['spell med'].rms - lv['spell low'].rms).toFixed(1)} dB` : ''})`);
+    ok(lv.off.st < -100, `Sound effects Off should silence a jingle (${lv.off.st} dB)`);
+    ok(lv.logged === 0 && !lv.ducked, 'measuring a jingle counted as playing it');
+    console.log(`at Sound effects Low: a jingle ${lv['jingle low'].st} dB, ${lv['spell low'] ? `a spell ${lv['spell low'].st} dB` : 'no spells packed'}`);
+  }
+  // the page hands the Sound effects setting to the jingles' bus: Low in Settings is Low for them
+  ok(await page.evaluate(() => window.RSAudio.volumes().sfx) === 1, 'this test starts with Sound effects on High');
+  await page.evaluate(() => window.__arena.act('set', 'sfx:low'));
+  ok(await page.evaluate(() => window.RSAudio.volumes().sfx) === 0.4, 'Sound effects Low sets the effects (and jingles) to Low');
+  await page.evaluate(() => window.__arena.act('set', 'sfx:high'));
   await setXP(page, { Attack: SK.XP_AT[23] + 40, Magic: 30000 });
   await page.click('[data-do="skills"]');
   await page.waitForTimeout(500);

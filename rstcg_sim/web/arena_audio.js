@@ -4,7 +4,7 @@
 // recorded, not synthesized, is the casting sound of each spell that has one (see "Recorded sounds").
 //
 //   RSAudio.unlock()            start audio after the first click / key / pad press (browser rule)
-//   RSAudio.want('menu'|'duel'|'quiet'|'story'|'storydark'|'boss'|'window'|'finale'|'track:<name>')   what should be playing; idempotent, call as often as you like
+//   RSAudio.want('menu'|'duel'|'quiet'|'story'|'storydark'|'boss'|'window'|'finale'|'tourney'|'track:<name>')   what should be playing; idempotent, call as often as you like
 //   RSAudio.intense(true)       battle music: bring in the intense layer (either deck at 10 or less)
 //   RSAudio.sting(name)         'victory' | 'defeat' | 'claim' | 'quest' | 'legendary'
 //   RSAudio.cue('finale')       seconds from the start of the end-of-act music to its last chord
@@ -12,7 +12,7 @@
 //   RSAudio.clip(name, opts)    a recorded sound, by card name; false if there is none (make the usual sound instead)
 //   RSAudio.volumes({ music, sfx })   0..1 each
 window.RSAudio = (() => {
-  let ctx = null, master = null, musicBus = null, sfxBus = null, revIn = null, fxRevIn = null, noiseBuf = null, duckM = null, duckF = null;
+  let ctx = null, master = null, musicBus = null, sfxBus = null, revIn = null, fxRevIn = null, noiseBuf = null, duckM = null, duckF = null, jingleBus = null;
   const vol = { music: 0.55, sfx: 0.8 };
   const A4 = 440;
 
@@ -36,6 +36,9 @@ window.RSAudio = (() => {
     const dm = c.createGain(), df = c.createGain(); dm.connect(m); df.connect(m);
     const mus = c.createGain(); mus.gain.value = vol.music; mus.connect(dm);
     const fx = c.createGain(); fx.gain.value = vol.sfx; fx.connect(df);
+    // the level-up jingles' own bus: over the duck (they are what the rest is ducked under), but turned up and down
+    // by the Sound effects setting exactly as the effects bus is, and at once if it changes while one plays
+    const jb = c.createGain(); jb.gain.value = vol.sfx; jb.connect(m);
     // Two reverbs, one behind each bus, so each echo follows its own volume. (2026-11-18: there was one, straight
     // into the master, so with the music turned off the melody's echo still played on.) The effects' is shorter.
     const rv = c.createConvolver(); rv.buffer = impulse(c, 2.8, 2.4);
@@ -46,9 +49,11 @@ window.RSAudio = (() => {
     frin.connect(frv); frv.connect(frout); frout.connect(fx);
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    return { master: m, musicBus: mus, sfxBus: fx, revIn: rin, fxRevIn: frin, noiseBuf: nb, duckM: dm, duckF: df };
+    return { master: m, musicBus: mus, sfxBus: fx, revIn: rin, fxRevIn: frin, noiseBuf: nb, duckM: dm, duckF: df, jingleBus: jb };
   }
-  function use(c, b) { ctx = c; master = b.master; musicBus = b.musicBus; sfxBus = b.sfxBus; revIn = b.revIn; fxRevIn = b.fxRevIn; noiseBuf = b.noiseBuf; duckM = b.duckM; duckF = b.duckF; }
+  function use(c, b) { ctx = c; master = b.master; musicBus = b.musicBus; sfxBus = b.sfxBus; revIn = b.revIn; fxRevIn = b.fxRevIn; noiseBuf = b.noiseBuf; duckM = b.duckM; duckF = b.duckF; jingleBus = b.jingleBus; }
+  // the live mixer, to put back after rendering something offline through a copy of it (analyse, measure)
+  const mixer = () => ({ ctx, master, musicBus, sfxBus, revIn, fxRevIn, noiseBuf, duckM, duckF, jingleBus });
   const hz = (midi) => A4 * Math.pow(2, (midi - 69) / 12);
   function osc(type, f, t) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); return o; }
   function gainNode(v = 1) { const g = ctx.createGain(); g.gain.value = v; return g; }
@@ -291,7 +296,7 @@ window.RSAudio = (() => {
     };
     spec.write(api);
     ev.sort((a, b) => a.beat - b.beat);
-    return { name: spec.name, kind: spec.kind, bpm: spec.bpm, beats: spec.beats, bars: spec.bars, length: spec.beats * spec.bars, events: ev, mix: spec.mix || {}, loops: spec.loops || 2,
+    return { name: spec.name, kind: spec.kind, bpm: spec.bpm, beats: spec.beats, bars: spec.bars, length: spec.beats * spec.bars, events: ev, mix: spec.mix || {}, loops: spec.loops || 2, gain: spec.gain || 1,
       cue: spec.cue };   // cue: a beat the page times something to (the finale's last chord)
   }
 
@@ -454,6 +459,63 @@ window.RSAudio = (() => {
       snare: '................|................|x.x.x.x.xxxxxxxx|X...............|................' }, 0.7);
   } });
 
+  // --- Tournament Mode (Ramon, 2026-12-02): the Tournament screen and the bracket. The walk out before an eliminator:
+  // you're about to compete and don't know what will happen. Into the Arena (D minor, 96): a heartbeat on the timpani
+  // under a pulse of low strings (bars 1-8), the horn call (9-16), then the climb, with a snare roll into a chord that
+  // never resolves (17-24) before it all starts again. The intense layer, for the bracket before the final: a march
+  // on the snare, the call doubled by the strings an octave up, a choir.
+  SONGS.tourney = S({ name: 'Into the Arena', kind: 'story', bpm: 96, beats: 4, bars: 24, loops: 99, gain: 1.5, write(s) {
+    const prog = ['Dm', 'Dm', 'Bb', 'Bb', 'Gm', 'Gm', 'A', 'A',
+      'Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'Gm', 'A',
+      'Bb', 'C', 'Dm', 'Dm', 'Bb', 'C', 'A', 'A'];
+    const name = (m) => ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'][m % 12] + (Math.floor(m / 12) - 1);
+    const note = (layer, inst, m, beat, d, v, pan) => s.mel(layer, inst, `${name(m)}:${d}`, beat, v, 0, pan);
+    const ramp = (k, from, to, lo, hi) => lo + (hi - lo) * Math.min(1, Math.max(0, (k - from) / Math.max(1, to - from)));
+    // the pulse: low strings in a short-short-long figure; in at bar 5, quietly, growing to the end
+    const PULSE = [0, 0, null, 0, 0, null, 2, null, 0, 0, null, 0, 1, null, 2, null];
+    prog.forEach((c, k) => {
+      if (k < 4) return;
+      const ch = chord(c, 3), v = k < 8 ? ramp(k, 4, 7, 0.32, 0.46) : k < 16 ? 0.52 : ramp(k, 16, 23, 0.56, 0.78);
+      PULSE.forEach((i, st) => { if (i !== null) note('base', 'stacc', ch[i], k * 4 + st * 0.25, 0.4, st % 4 === 0 ? v : v * 0.8, -0.15); });
+    });
+    // the heartbeat: two beats close together, the second softer, at the top of every bar
+    prog.forEach((c, k) => {
+      const r = chord(c, 2)[0], v = k < 8 ? 0.6 : 0.55;
+      note('base', 'timp', r, k * 4, 0.5, v); note('base', 'timp', r, k * 4 + 0.5, 0.5, v * 0.6);
+    });
+    // and in the last bar, a timpani roll that grows into the top of the loop
+    for (let st = 0; st < 16; st++) note('base', 'timp', chord('A', 2)[0], 23 * 4 + st * 0.25, 0.25, 0.2 + 0.5 * st / 15);
+    // underneath: the bass held, dark strings; from the climb, the strings an octave up and brass chords
+    prog.forEach((c, k) => {
+      note('base', 'bass', chord(c, 2)[0], k * 4, 3.8, k < 8 ? 0.4 : 0.6);
+      const oct = k < 16 ? 3 : 4, v = k < 8 ? 0.2 : k < 16 ? 0.3 : 0.36;
+      chord(c, oct).forEach((n) => note('base', 'strings', n, k * 4, 4, v, 0.15));
+      if (k >= 16) chord(c, 3).forEach((n) => note('base', 'brass', n, k * 4, 3.5, ramp(k, 16, 23, 0.26, 0.42)));
+    });
+    // the horn call (bars 9-16), then the climb (17-24), rising to a held A that never resolves before it starts again
+    const call = `D4:1 A4:2 G4:.5 A4:.5 | F4:2 D4:1 F4:1 | C5:1.5 A4:.5 F4:1 A4:1 | G4:3 r:1 |
+      D5:1 C5:.5 A4:.5 D5:2 | F5:1.5 E5:.5 D5:1 Bb4:1 | G4:1 Bb4:1 D5:1 G5:1 | E5:3 r:1`;
+    const climb = 'D5:2 F5:2 | E5:2 G5:2 | F5:1.5 E5:.5 D5:1 A4:1 | D5:4 | Bb4:1 D5:1 F5:2 | C5:1 E5:1 G5:2 | A5:4 | C#5:2 E5:2';
+    s.mel('base', 'brass', call, 32, 0.68);
+    s.mel('base', 'brass', climb, 64, 0.74);
+    // drums: only the heartbeat at first; a ruff to end each phrase; a march under the climb; the roll into the top
+    const snare = [];
+    for (let b = 0; b < 24; b++) {
+      if (b === 22) snare.push('o...o...o.o.oooo');
+      else if (b === 23) snare.push('ooooooooxxxxxxXX');
+      else if (b === 7 || b === 15) snare.push('............o.xx');
+      else if (b >= 16) snare.push('....o.......o..o');
+      else snare.push('................');
+    }
+    s.drums('base', 24, 4, 16, { snare: snare.join('|') }, 0.62);
+    // intense (the final is next): the call doubled an octave up, a choir, the snare marching from the call on
+    s.mel('intense', 'strings', call, 32, 0.5, 1);
+    s.mel('intense', 'strings', climb, 64, 0.42);
+    prog.forEach((c, k) => { if (k >= 8) chord(c, 4).forEach((n) => note('intense', 'choir', n, k * 4, 4, 0.36)); });
+    s.drums('intense', 24, 4, 16, { snare: [...Array(8).fill('................'), ...Array(14).fill('x..x..x.x...x.x.'), '................', '................'].join('|'),
+      kick: [...Array(8).fill('................'), ...Array(16).fill('x.......x.......')].join('|') }, 0.45);
+  } });
+
   // --- Stingers
   SONGS.victory = S({ name: 'Victory', kind: 'sting', bpm: 110, beats: 4, bars: 3, write(s) {
     s.mel('base', 'brass', 'C4:.5 E4:.5 G4:.5 C5:1.5 r:.5 | G4:.5 C5:.5 E5:3 r:1', 0, 0.9);
@@ -498,11 +560,12 @@ window.RSAudio = (() => {
     const g = gainNode(0), layers = {};
     g.connect(musicBus);
     for (const ev of song.events) if (!layers[ev.layer]) { layers[ev.layer] = gainNode(ev.layer === 'intense' ? (wantIntense ? 1 : 0.0001) : 1); layers[ev.layer].connect(g); }
-    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(song.kind === 'sting' ? 1 : 0.9, at + fadeIn);
+    const top = (song.kind === 'sting' ? 1 : 0.9) * song.gain;        // a song's own `gain` sets it beside the others
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(top, at + fadeIn);
     // intenseUntil: notes of the intense layer after this time aren't played at all while it is off. A silent
     // layer still costs as much to synthesize as a loud one, and on a phone that was most of the music's cost
     // (2026-11-17: the audio thread fell behind and the sound cut out). horizon: how far notes are scheduled.
-    const p = { song, g, layers, start: at + 0.05, idx: 0, loop: 0, spb: 60 / song.bpm, done: false,
+    const p = { song, g, top, layers, start: at + 0.05, idx: 0, loop: 0, spb: 60 / song.bpm, done: false,
       intenseUntil: wantIntense ? Infinity : -Infinity, horizon: 0 };
     players.push(p);
     return p;
@@ -567,7 +630,7 @@ window.RSAudio = (() => {
     }
   }
   // Story Mode's own tracks: the dialogue (light, or dark for the manor and the circle) and the bosses' fight
-  const STORY_SONG = { story: 'story', storydark: 'storydark', boss: 'boss', window: 'window', finale: 'finale' };
+  const STORY_SONG = { story: 'story', storydark: 'storydark', boss: 'boss', window: 'window', finale: 'finale', tourney: 'tourney' };
 
   // --- Recorded music (2026-11-20): Ramon's tracks, window.ARENA_MUSIC (arena_music.py), for Story Mode's places.
   // RSAudio.want('track:Bazaar'). Played by an <audio> element (decoded as it plays, so a four-minute track
@@ -831,13 +894,17 @@ window.RSAudio = (() => {
   }
   // ---------------------------------------------------------------------------------
   // Level-up jingles (skills, SKILLS_BRIEF.md): Ramon's recordings, packed at one loudness by arena_skills.py.
-  // They are priority sounds: played straight to the master (the Sound effects setting still sets their volume),
-  // with the music and every other effect ducked under them, and never cut short. jingle() resolves when it ends.
-  // A page without them plays a short synthesized fanfare in their place.
+  // They are priority sounds: played on a bus of their own over the duck, with the music and every other effect
+  // ducked under them, and never cut short. The Sound effects setting turns them up and down like any effect
+  // (jingleBus). jingle() resolves when it ends. A page without them plays a short synthesized fanfare in their place.
   // ---------------------------------------------------------------------------------
   // (read when wanted: the page loads arena_skills.js after this file)
   const JINGLES = () => (typeof window !== 'undefined' && window.ARENA_SKILLS && window.ARENA_SKILLS.jingles) || {};
-  const JINGLE_V = 1.6;                  // packed at -20 dB mean: through the mixer about 2 dB over a spell (spellsound.js)
+  // Packed at -20 dB mean. 2026-12-02 (Ramon: with everything on Low, a jingle "plays at full blast"): at 1.6 they came
+  // out 3.5 dB over the average spell, held for 3 to 9 seconds, and louder than the music itself, at every setting.
+  // Now they sit with the effects: as loud as an average spell, at whatever the Sound effects setting is (skills.js).
+  const JINGLE_V = 0.75;
+  const FANFARE_V = 0.55;                    // the stand-in, for a page without the recordings
   const DUCK = { music: 0.22, sfx: 0.35, down: 0.12, up: 0.8 };
   let ducks = 0;
   function duck(on) {
@@ -855,30 +922,39 @@ window.RSAudio = (() => {
     if (!ctx || vol.sfx <= 0) return Promise.resolve(0);
     if (!uri) { fanfare(high); return new Promise((r) => setTimeout(() => r(1.6), 1600)); }
     const c = ctx, name = `jingle:${skill}:${which}`;
-    return Promise.resolve(loadClip(name, uri)).then((buf) => {
+    const go = (buf) => {
       if (!buf || c !== ctx) return 0;
-      const s = c.createBufferSource(), g = gainNode(JINGLE_V * vol.sfx);
-      s.buffer = buf; s.connect(g); g.connect(master);
-      duck(true);
+      const s = c.createBufferSource(), g = gainNode(JINGLE_V);
+      s.buffer = buf; s.connect(g); g.connect(jingleBus);
       s.start(c.currentTime + 0.02);
+      if (c.startRendering) return buf.duration;          // (being measured, not played: no duck, nothing logged)
+      duck(true);
       clipLog.push({ n: ++clipCount, name, at: +c.currentTime.toFixed(3), secs: +buf.duration.toFixed(2) });
       if (clipLog.length > 40) clipLog.shift();
       return new Promise((r) => { s.onended = () => { duck(false); r(buf.duration); }; });
-    });
+    };
+    const have = loadClip(name, uri);                     // decoded before: starts at once (and can be measured)
+    return have && have.then ? have.then(go) : Promise.resolve(go(have));
   }
   function fanfare(high) {                 // the synthesized stand-in: a bright rising arpeggio
     const t = ctx.currentTime + 0.02, notes = high ? [67, 72, 76, 79, 84] : [72, 76, 79, 84];
-    const g = gainNode(vol.sfx); g.connect(master);       // over the duck, like a recorded jingle
-    duck(true);
+    const g = gainNode(FANFARE_V); g.connect(jingleBus);  // over the duck, like a recorded jingle
     notes.forEach((m, k) => I.bells(t + k * 0.11, hz(m), 0.9, 2.2, g, 0));
     I.brass(t + notes.length * 0.11, hz(notes[notes.length - 1] - 12), 0.8, 0.8, g, 0);
+    if (ctx.startRendering) return;                       // (being measured)
+    duck(true);
     setTimeout(() => duck(false), 1500);
   }
 
   // Decode clips ahead of need (all of them, or the ones named), one after another so nothing piles up.
+  // A level-up jingle is named as it is logged: 'jingle:Attack:lo'.
   async function warm(names) {
     if (!ctx) return;
-    for (const n of names || Object.keys(CLIPS)) if (CLIPS[n]) await loadClip(n);
+    for (const n of names || Object.keys(CLIPS)) {
+      if (CLIPS[n]) await loadClip(n);
+      const j = /^jingle:(.+):(lo|hi)$/.exec(n), J = JINGLES();
+      if (j && J[j[1]] && J[j[1]][j[2]]) await loadClip(n, J[j[1]][j[2]]);
+    }
   }
 
   // ---------------------------------------------------------------------------------
@@ -903,40 +979,52 @@ window.RSAudio = (() => {
     const now = ctx.currentTime;
     if (current && (name === 'victory' || name === 'defeat')) { fadeOut(current, 0.8); current = null; }
     else if (current) {                               // dip the music under a short fanfare
-      const g = current.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.35, now + 0.2); g.linearRampToValueAtTime(0.9, now + 3.2);
+      const g = current.g.gain; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0.35 * current.top / 0.9, now + 0.2); g.linearRampToValueAtTime(current.top, now + 3.2);
     }
     player(SONGS[name], now + 0.05, 0.02);
   }
   function volumes(v) {
     if (v) Object.assign(vol, v);
-    if (ctx) { musicBus.gain.setTargetAtTime(vol.music, ctx.currentTime, 0.1); sfxBus.gain.setTargetAtTime(vol.sfx, ctx.currentTime, 0.05); apply(); }
+    if (ctx) {
+      musicBus.gain.setTargetAtTime(vol.music, ctx.currentTime, 0.1);
+      sfxBus.gain.setTargetAtTime(vol.sfx, ctx.currentTime, 0.05);
+      jingleBus.gain.setTargetAtTime(vol.sfx, ctx.currentTime, 0.05);   // a jingle playing follows it too
+      apply();
+    }
     return { ...vol };
   }
-  // Render a stretch of a song offline (for level checks): peak and RMS of the result.
-  async function analyse(name, secs = 20, intense = false) {
+  // Render a stretch of a song offline, unheard, through a copy of the mixer at full music volume: an AudioBuffer.
+  // For level checks (analyse), and for listening to a song outside the game.
+  async function render(name, secs = 20, intense = false) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const c = new OAC(2, Math.floor(44100 * secs), 44100);
-    const saved = { ctx, master, musicBus, sfxBus, revIn, fxRevIn, noiseBuf };
+    const saved = mixer();
     const savedWI = wantIntense;
     use(c, build(c)); musicBus.gain.value = 1; wantIntense = intense;
     const p = player(SONGS[name], 0, 0.01); schedule(p, secs);
     players.splice(players.indexOf(p), 1);
     wantIntense = savedWI;
-    ({ ctx, master, musicBus, sfxBus, revIn, fxRevIn, noiseBuf } = saved);
-    const buf = await c.startRendering();
+    use(saved.ctx, saved);
+    return c.startRendering();
+  }
+  // ... and its peak and RMS.
+  async function analyse(name, secs = 20, intense = false) {
+    const buf = await render(name, secs, intense);
     let peak = 0, sum = 0; const d0 = buf.getChannelData(0), d1 = buf.getChannelData(1);
     for (let i = 0; i < d0.length; i++) { const a = Math.max(Math.abs(d0[i]), Math.abs(d1[i])); if (a > peak) peak = a; sum += d0[i] * d0[i]; }
     return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / d0.length).toFixed(4), nan: Number.isNaN(peak) };
   }
-  // How loud is something? Renders what `make` schedules (effects, clips already warmed) through a copy of the
-  // mixer, offline and unheard, at full Sound effects volume, and reports its peak and its loudness over the
-  // part that sounds. For setting levels and for the tests.
-  async function measure(make, secs = 4) {
+  // How loud is something? Renders what `make` schedules (effects, clips and jingles already warmed) through a copy
+  // of the mixer, offline and unheard, at full Sound effects volume (or `o.sfx`, 0..1, as the setting would put it),
+  // and reports its peak, its loudness over the part that sounds, and its loudest 400 ms (`st`, closer to what the ear
+  // goes by when a long sound is set beside a short one). For setting levels and for the tests.
+  async function measure(make, secs = 4, o = {}) {
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
     const c = new OAC(2, Math.floor(44100 * secs), 44100);
-    const saved = { ctx, master, musicBus, sfxBus, revIn, fxRevIn, noiseBuf }, savedSfx = vol.sfx;
-    use(c, build(c)); sfxBus.gain.value = 1; vol.sfx = 1;
-    try { make(); } finally { ({ ctx, master, musicBus, sfxBus, revIn, fxRevIn, noiseBuf } = saved); vol.sfx = savedSfx; }
+    const saved = mixer(), savedSfx = vol.sfx;
+    vol.sfx = o.sfx == null ? 1 : o.sfx;
+    use(c, build(c));
+    try { make(); } finally { use(saved.ctx, saved); vol.sfx = savedSfx; }
     const buf = await c.startRendering();
     const d0 = buf.getChannelData(0), d1 = buf.getChannelData(1);
     let peak = 0, sum = 0, n = 0;
@@ -945,12 +1033,20 @@ window.RSAudio = (() => {
       if (a > peak) peak = a;
       if (a > 0.001) { sum += (d0[i] * d0[i] + d1[i] * d1[i]) / 2; n += 1; }
     }
+    const W = 17640;                                       // 400 ms, stepped by 100 ms
+    let st = 0;
+    for (let s = 0; s + W <= d0.length; s += W / 4) {
+      let e = 0;
+      for (let i = s; i < s + W; i++) e += (d0[i] * d0[i] + d1[i] * d1[i]) / 2;
+      if (e / W > st) st = e / W;
+    }
     const db = (x) => +(20 * Math.log10(Math.max(x, 1e-6))).toFixed(1);
-    return { peak: db(peak), rms: db(Math.sqrt(sum / Math.max(n, 1))), secs: +(n / 44100).toFixed(2) };
+    return { peak: db(peak), rms: db(Math.sqrt(sum / Math.max(n, 1))), st: db(Math.sqrt(st)), secs: +(n / 44100).toFixed(2) };
   }
   return {
     unlock: start,
-    want(w) { if (w === wanted) return; wanted = w; if (w !== 'duel' && w !== 'boss') setIntense(false); apply(); },
+    // the intense layer belongs to the screen that asked for it: leaving the bracket (into a duel) takes it off
+    want(w) { if (w === wanted) return; const was = wanted; wanted = w; if ((w !== 'duel' && w !== 'boss' && w !== 'tourney') || was === 'tourney') setIntense(false); apply(); },
     intense: setIntense,
     sting,
     sfx,
@@ -983,5 +1079,6 @@ window.RSAudio = (() => {
     cue(name) { const s = SONGS[name]; return s && s.cue != null ? +(s.cue * 60 / s.bpm + 0.15).toFixed(2) : null; },
     songs: () => Object.fromEntries(Object.entries(SONGS).map(([k, s]) => [k, { name: s.name, kind: s.kind, seconds: +(s.length * 60 / s.bpm).toFixed(1), notes: s.events.length }])),
     analyse,
+    render,
   };
 })();

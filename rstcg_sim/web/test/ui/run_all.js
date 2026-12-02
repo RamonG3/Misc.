@@ -39,6 +39,8 @@ const tests = [
   ['player portraits and the Store: bought offline and at the bank, shown in duels and online (looks)', [T('looks.js')]],
   ['colour themes: the palettes read and differ (themes_test)', [path.join(__dirname, '..', 'themes_test.js')]],
   ['colour themes: tried on, bought offline and at the bank, worn everywhere but the cards (themes)', [T('themes.js')]],
+  ['Tournament Mode, in node: the draw, the bracket, the bots\' matches (tourney_test)', [path.join(__dirname, '..', 'tourney_test.js')]],
+  ['Tournament Mode in the page: entering, duels, going out, winning, the prize, the music (tourney)', [T('tourney.js')]],
   ['Story Mode, in node (story_test)', [path.join(__dirname, '..', 'story_test.js')]],
   ['Story Mode, both roads (story)', [T('story.js')]],
   ['Story Mode chapter 2, both roads, from an old save (story2)', [T('story2.js')]],

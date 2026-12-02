@@ -54,6 +54,7 @@ parts = {
     "/*__PACKS__*/": read("packs.js"),
     "/*__STORY__*/": read("story.js"),
     "/*__SKILLS__*/": read("skills.js"),
+    "/*__TOURNEY__*/": read("tourney.js"),          # Tournament Mode's runner (after packs.js: its prizes)
     # the skills' icons and level-up jingles (arena_skills.py, from art/skills); a page built without them shows
     # a plain badge for an icon and plays the synthesized level-up fanfare
     "/*__SKILLART__*/": read("arena_skills.js") if os.path.exists(os.path.join(HERE, "arena_skills.js")) else "window.ARENA_SKILLS = {icons: {}, jingles: {}};",

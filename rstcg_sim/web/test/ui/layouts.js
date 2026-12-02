@@ -87,6 +87,12 @@ const fails = [];
     await A('menu'); await page.evaluate(() => { const p = window.__arena.profile; p.skills = { xp: { Attack: 4500, Runecrafting: 30000, Woodcutting: 900 }, got: ['Attack:40:1'], opened: [] }; });
     await A('skills'); await page.waitForTimeout(400); await look('skills');
     await page.evaluate(() => { window.__arena.profile.skills = { xp: {}, got: [], opened: [] }; });
+    // Tournament Mode: the Tournament screen, the bracket (a match played, so names are struck and the next is marked)
+    await A('menu'); await A('tourney'); await page.waitForTimeout(400); await look('tourney-enter');
+    await A('tnenter'); await page.waitForTimeout(400); await look('tourney-bracket');
+    await A('tnwithdraw'); await A('tnwithdraw'); await page.waitForFunction(() => !window.__arena.tourney.busy()); await page.evaluate(() => window.__arena.render());
+    await page.waitForTimeout(200); await look('tourney-out');
+    await page.evaluate(() => window.__arena.tourney.put(null));
     await A('menu'); await A('packs'); await page.waitForTimeout(400); await look('packs');
     await A('storetab', 'icons'); await page.waitForTimeout(400); await look('store-icons');
     await A('storetab', 'themes'); await page.waitForTimeout(400); await look('store-themes');

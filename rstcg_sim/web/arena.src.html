@@ -1025,6 +1025,29 @@ html, body { touch-action: manipulation; }
 #sttaunt .stname { font-size: 24px; color: var(--bot-hi); }
 .mipair { display: flex; gap: 12px; width: 460px; }
 .mipair .mi { width: 224px; padding: 0 14px; gap: 10px; font-size: 21px; }
+/* Tournament Mode: the bracket (tourneyHTML) */
+.tnhead { position: absolute; text-align: center; }
+.tnlines { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tnlines path { fill: none; stroke: rgba(var(--k-c9a54b),.45); stroke-width: 2; }
+.tnm { position: absolute; display: flex; flex-direction: column; gap: 6px; }
+.tnm.next .tnp.you { box-shadow: 0 0 0 3px var(--gold-hi), 0 0 22px rgba(var(--k-f3d27a),.55); }
+.tnnext { position: absolute; right: -6px; top: -12px; padding: 2px 9px; border-radius: 10px; background: var(--gold-hi); color: rgb(var(--k-1a1410)); font-size: 12px; font-weight: 800; letter-spacing: .1em; }
+.tnp { position: relative; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 5px; border-radius: 8px; border: 1.5px solid rgba(var(--k-c9a54b),.45); background: rgba(var(--k-1a1410),.9); box-shadow: 0 4px 10px rgba(0,0,0,.5); min-width: 0; }
+.tnp.you { border-color: var(--gold-hi); background: rgba(var(--k-2a2420),.95); }
+.tnp.won .tnn { color: var(--gold-hi); }
+.tnp.lost { opacity: .42; }
+.tnp.lost .tnn { text-decoration: line-through; text-decoration-color: rgba(var(--k-cdbf9f),.6); }
+.tnp.tbd { justify-content: center; border-style: dashed; background: rgba(var(--k-1a1410),.5); box-shadow: none; }
+.tnp.tbd .tnn { color: var(--faint); flex: none; }
+.tnf { flex: none; display: flex; align-items: center; justify-content: center; border-radius: 6px; overflow: hidden; background: rgb(var(--k-0c0907)); }
+.tnf img.pt, .tnf svg { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tnn { flex: 1; min-width: 0; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .03em; color: var(--parch); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tnc { flex: none; object-fit: contain; }
+.tnchamp { position: absolute; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 14px; border: 2px solid rgba(var(--k-c9a54b),.6); background: rgba(var(--k-1a1410),.75); }
+.tnchamp.you { border-color: var(--gold-hi); box-shadow: 0 0 30px rgba(var(--k-f3d27a),.4); }
+.tnbar { position: absolute; display: flex; align-items: center; gap: 24px; padding: 0 26px; }
+.ct-cond.tnprize { gap: 6px; }
+#stage.phone .tnn { font-size: 18px; }
 </style>
 </head>
 <body>
@@ -1049,6 +1072,7 @@ html, body { touch-action: manipulation; }
 <script>/*__PACKS__*/</script>
 <script>/*__STORY__*/</script>
 <script>/*__SKILLS__*/</script>
+<script>/*__TOURNEY__*/</script>
 <script>/*__SKILLART__*/</script>
 <script>/*__LOOKS__*/</script>
 <script>/*__VERSION__*/</script>
@@ -2478,7 +2502,7 @@ html, body { touch-action: manipulation; }
     const decks = [], capes = [], names = [], agents = [];
     decks[you] = config.youCards || deckObj(config.youDeck).cards; decks[1 - you] = config.botCards || deckObj(config.botDeck).cards;
     capes[you] = config.youCape; capes[1 - you] = config.botCape;
-    names[you] = 'You'; names[1 - you] = config.story ? config.story.name : 'Bot';
+    names[you] = 'You'; names[1 - you] = config.story ? config.story.name : config.tourney ? config.tourney.name : 'Bot';
     const level = levelOf(config.level);
     agents[you] = human;
     agents[1 - you] = config.tutorial ? botAgent(tutBot())
@@ -2558,7 +2582,7 @@ html, body { touch-action: manipulation; }
 
   // Words for the other side of the table: the bot, or (online) the other player.
   function them() {
-    const sty = ui.config && ui.config.story;
+    const sty = ui.config && (ui.config.story || ui.config.tourney);     // a story opponent, or a tournament's entrant: by name
     if (sty) {
       const n = sty.name, N = n.toUpperCase();
       return { name: n, who: n, the: `the ${n}`.replace(/^the (Count|Delrith)/, '$1'), The: `The ${n}`.replace(/^The (Count|Delrith)/, '$1'), poss: `${n}'s`, tag: N, TAG: N, its: 'their',
@@ -3520,6 +3544,7 @@ html, body { touch-action: manipulation; }
     if (i === ui.you) return myLook();
     const c = ui.config || {};
     if (c.online) { const l = ui.od && ui.od.looks && ui.od.looks[i]; return l ? RSTCGPacks.cleanLook(l) : null; }
+    if (c.tourney && c.tourney.look) return RSTCGPacks.cleanLook(c.tourney.look);       // a tournament's entrant wears their own
     const mine = RSTCGPacks.lookKey({ ...myLook(), outfit: 'hooded' });
     const opts = HOODED.filter((l) => RSTCGPacks.lookKey(l) !== mine);
     let h = 0;
@@ -3857,6 +3882,7 @@ html, body { touch-action: manipulation; }
     gear: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4" fill="none" stroke="#f3d27a" stroke-width="2" style="stroke:rgb(var(--k-f3d27a))"/><path d="M14 2v4M14 22v4M2 14h4M22 14h4M5.5 5.5l2.8 2.8M19.7 19.7l2.8 2.8M5.5 22.5l2.8-2.8M19.7 8.3l2.8-2.8" stroke="#f3d27a" stroke-width="2" stroke-linecap="round" style="stroke:rgb(var(--k-f3d27a))"/></svg>',
     back: '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M12 2L5 9l7 7" fill="none" stroke="#f3d27a" stroke-width="2.5" style="stroke:rgb(var(--k-f3d27a))"/></svg>',
     story: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 4h13l5 5v15H5z" fill="none" stroke="#f3d27a" stroke-width="2" stroke-linejoin="round" style="stroke:rgb(var(--k-f3d27a))"/><path d="M9 11h10M9 15h10M9 19h6" stroke="#f3d27a" stroke-width="2" stroke-linecap="round" style="stroke:rgb(var(--k-f3d27a))"/><circle cx="21" cy="21" r="4" fill="#8a2b1e" stroke="#f3d27a" stroke-width="1.5" style="stroke:rgb(var(--k-f3d27a))"/></svg>',
+    trophy: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 4h12v6a6 6 0 01-12 0zM8 6H4v2a4 4 0 004 4M20 6h4v2a4 4 0 01-4 4M14 16v4M9 24h10M11 20h6v4h-6z" fill="none" stroke="#f3d27a" stroke-width="2" stroke-linejoin="round" style="stroke:rgb(var(--k-f3d27a))"/></svg>',
     tut: '<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 4L2 10l12 6 12-6z" fill="none" stroke="#f3d27a" stroke-width="2" stroke-linejoin="round" style="stroke:rgb(var(--k-f3d27a))"/><path d="M7 13v6c0 2 3.5 4 7 4s7-2 7-4v-6M24 11v8" fill="none" stroke="#f3d27a" stroke-width="2" style="stroke:rgb(var(--k-f3d27a))"/></svg>',
     lock: '<svg width="12" height="14" viewBox="0 0 12 14" aria-hidden="true"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="#cdbf9f" style="fill:rgb(var(--k-cdbf9f))"/><path d="M3 6V4a3 3 0 016 0v2" fill="none" stroke="#cdbf9f" stroke-width="1.6" style="stroke:rgb(var(--k-cdbf9f))"/></svg>',
   };
@@ -3972,9 +3998,10 @@ html, body { touch-action: manipulation; }
     const big = (what, inner) => `<button type="button" class="btn-g breathe" data-do="${what}" style="animation-delay:${life.breatheDelay};width:460px;height:104px;font-size:30px;justify-content:flex-start;padding:0 28px;gap:20px">${ICN.resume}<span style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">${inner}</span></button>`;
     const sub = (t) => `<small style="font-family:var(--body);font-size:15px;font-weight:700;letter-spacing:.04em;color:#ffe2b8">${esc(t)}</small>`;
     const resumeOnline = live && live.match ? big('onresume', `Resume duel${sub(`Online · vs ${live.opp || 'your friend'}`)}`) : '';
-    const resume = resumeOnline + (saved && saved.config
-      ? (resumeOnline ? `<button type="button" class="mi" data-do="resume">${ICN.resume.replace(/40/g, '28').replace(/#fff3d1/g, '#f3d27a').replace(/--k-fff3d1/g, '--k-f3d27a')}Resume duel vs ${saved.config.story ? esc(saved.config.story.name) : 'Bot'}</button>`
-        : big('resume', `Resume duel${sub(saved.config.story ? `Story · vs ${saved.config.story.name}` : `${saved.config.youDeck} vs ${saved.config.botDeck}`)}`)) : '');
+    const sc = saved && saved.config, scOpp = sc && (sc.story || sc.tourney);
+    const resume = resumeOnline + (sc
+      ? (resumeOnline ? `<button type="button" class="mi" data-do="resume">${ICN.resume.replace(/40/g, '28').replace(/#fff3d1/g, '#f3d27a').replace(/--k-fff3d1/g, '--k-f3d27a')}Resume duel vs ${scOpp ? esc(scOpp.name) : 'Bot'}</button>`
+        : big('resume', `Resume duel${sub(sc.story ? `Story · vs ${sc.story.name}` : sc.tourney ? `Tournament · vs ${sc.tourney.name}` : `${sc.youDeck} vs ${sc.botDeck}`)}`)) : '');
     const rec = profile.online && profile.online.wins + profile.online.losses ? `<span class="side">${profile.online.wins} W · ${profile.online.losses} L</span>` : '';
     const play = saved || resumeOnline
       ? `<button type="button" class="mi" data-do="play">${ICN.swords.replace(/40/g, '28').replace('#fff3d1', '#f3d27a').replace('--k-fff3d1', '--k-f3d27a')}${saved ? 'New duel vs Bot' : 'Play vs Bot'}</button>`
@@ -3993,7 +4020,8 @@ html, body { touch-action: manipulation; }
         <span style="font-family:var(--display);font-weight:600;font-size:20px;letter-spacing:.36em;color:var(--cream)">TRADING CARD GAME</span><span style="width:60px;height:1px;background:var(--gold)"></span></div></div></div>
       <nav aria-label="Main menu" style="position:absolute;left:${short ? 90 : 110}px;top:${short ? 228 : saved && live ? 290 : saved || live ? 320 : 340}px;${short ? 'display:grid;grid-template-columns:repeat(2,460px);align-items:end' : 'display:flex;flex-direction:column'};gap:${saved && live && !short ? 10 : 14}px">
         ${resume}${play}
-        <button type="button" class="mi" data-do="story">${ICN.story}Story${storyData().main ? `<span class="side">CH ${STY.chapter(storyData().main.ch).n}</span>` : '<span class="side free">NEW</span>'}</button>
+        <div class="mipair"><button type="button" class="mi" data-do="story">${ICN.story}Story${storyData().main ? `<span class="side">CH ${STY.chapter(storyData().main.ch).n}</span>` : '<span class="side free">NEW</span>'}</button>
+        <button type="button" class="mi" data-do="tourney">${ICN.trophy}Tournament</button></div>
         <button type="button" class="mi" data-do="online"${ON ? '' : ' disabled'}>${ICN.globe}Play Online${rec}</button>
         <div class="mipair"><button type="button" class="mi" data-do="decks">${ICN.decks}Decks<span class="side">${profile.decks.length}</span></button>
         <button type="button" class="mi" data-do="skills">${ICN.skills}Skills<span class="side">${totalLevel()}</span></button></div>
@@ -4591,15 +4619,15 @@ html, body { touch-action: manipulation; }
   }
   // A pack from the server (the tutorial's is free): the cards, in grantPack's shape, or null when it can't.
   // The pack's ref is kept until the server answers, so asking again after a lost answer can't buy a second one.
-  async function bankPack(free, skill) {          // skill: a skill level's free pack, by its key ('Attack:40:1')
+  async function bankPack(free, skill, tourney) {   // skill: a skill level's free pack, by its key ('Attack:40:1'); tourney: a prize pack's
     if (ui.packBusy) return null;
     ui.packBusy = true; render();
     try {
       await bankSync();                          // its GP first: the bot duels it hasn't heard about
       let k = bankKept();
-      const ref = free || skill ? null : k.packRef || `pack:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      const ref = free || skill || tourney ? null : k.packRef || `pack:${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
       if (ref) store.set(BANK, { ...k, packRef: ref });
-      const r = await ON.call('pack', skill ? { skill } : free ? { free: true } : { ref });
+      const r = await ON.call('pack', skill ? { skill } : tourney ? { tourney } : free ? { free: true } : { ref });
       k = bankKept();
       store.set(BANK, { ...k, bank: r.bank, packRef: null });
       const before = { ...profile.coll }, seen = new Set();
@@ -4826,7 +4854,7 @@ html, body { touch-action: manipulation; }
     return myDeck(s.youDeck);
   }
   function pickHTML() {
-    const online = ui.pickMode === 'online';
+    const online = ui.pickMode === 'online', tny = ui.pickMode === 'tourney';
     const story = ui.pickMode === 'story' && ui.stOpp ? STY.OPP[ui.stOpp] : null;
     const s = ui.setup;
     const d = pickedDeck();
@@ -4925,7 +4953,16 @@ html, body { touch-action: manipulation; }
           ${story.location ? `<span class="lbl" style="font-size:13px;color:var(--bot-hi)">${esc(story.location)} in play</span>` : ''}</div></div></div>
       <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:12px">
         <button type="button" class="btn-g" data-do="ststart" style="width:${tight ? 290 : 350}px;height:110px;font-size:${tight ? 32 : 36}px">START DUEL</button></div></div>` : '';
-    const vs = story ? vsStory : online ? vsOnline : `${panelOpen}
+    const tlv = levelOf(s.tlevel || 'normal');
+    const vsTourney = `${panelOpen.replace('<span class="ttl" style="font-size:54px;color:var(--gold);opacity:.7">VS</span>', '')}
+      <div style="display:flex;flex-direction:column;gap:6px;max-width:${narrow ? 520 : 420}px"><span class="ttl" style="font-size:26px">Seven opponents. Three wins.</span>
+        <span style="font-size:${short ? 15 : 17}px;line-height:1.35;color:var(--muted)">This deck and cape for every round. No GP for the duels: win it all for the prize, go out and you keep only the XP.</span></div>
+      <div style="margin-left:${narrow ? '0;flex-basis:auto' : 'auto'};display:flex;flex-direction:column;gap:8px"><span class="lbl">Difficulty</span>
+        <div style="display:flex;gap:10px" role="group" aria-label="Tournament difficulty">${LV.LEVELS.map((l) => { const pic = ART[LEVEL_ART[l.id]], n = RSTCGPacks.TOURNEY_PRIZE[l.id]; return `<button type="button" class="ct lv" data-do="tnlevel" data-v="${l.id}" aria-pressed="${tlv === l.id}" title="${esc(l.blurb)}">
+          <div class="ct-art">${pic ? `<img src="${pic.src}" alt="">` : ''}</div><span class="ct-nm">${esc(l.name)}</span><span class="ct-cond tnprize">${ICN.packs.replace('width="28" height="28"', 'width="18" height="18"')}<b>${n}</b><small>packs</small></span></button>`; }).join('')}</div></div>
+      <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:12px">
+        <button type="button" class="btn-g" data-do="tnenter" style="width:${tight ? 290 : 350}px;height:110px;font-size:${tight ? 26 : 30}px;line-height:1.05">ENTER<br>TOURNAMENT</button></div></div>`;
+    const vs = tny ? vsTourney : story ? vsStory : online ? vsOnline : `${panelOpen}
       <div style="display:flex;align-items:center;gap:18px"><div class="av" style="box-shadow:0 0 0 4px ${bst ? FRAME[bst] : 'var(--bot)'}">${bst && ICON[bst] ? `<img src="${ICON[bst]}" alt="">` : '<b style="font-family:var(--display);font-size:44px;color:var(--bot)">?</b>'}</div>
         <div style="display:flex;flex-direction:column;gap:8px"><span class="ttl" style="font-size:30px">${bd ? esc(bd.name) : 'Random deck'}</span>
           <div style="display:flex;align-items:center;gap:10px"><span class="who bot">BOT</span>${hiddenCape("Bot's cape, hidden")}
@@ -4937,7 +4974,8 @@ html, body { touch-action: manipulation; }
     return `<div class="table"></div>
       <div style="position:absolute;left:60px;top:34px;right:60px;display:flex;align-items:center;gap:20px">
         <button type="button" class="btn-d" data-do="${story ? 'stback' : 'menu'}" style="width:52px;height:52px" aria-label="${story ? 'Back' : 'Back to menu'}">${ICN.back}</button>
-        <span class="ttl" style="font-size:40px">${story ? `Duel ${esc(story.name)}` : online ? (j ? `Duel ${esc(j.host)}` : 'Duel a friend') : 'Duel vs Bot'}</span><span class="lbl" style="margin-left:8px">pick a deck · pick a cape blind</span>
+        <span class="ttl" style="font-size:40px">${tny ? 'Tournament' : story ? `Duel ${esc(story.name)}` : online ? (j ? `Duel ${esc(j.host)}` : 'Duel a friend') : 'Duel vs Bot'}</span><span class="lbl" style="margin-left:8px">${tny ? 'pick a deck · pick a cape · both locked in' : 'pick a deck · pick a cape blind'}</span>
+        ${!tny && store.get(STORE) && store.get(STORE).config && store.get(STORE).config.tourney ? '<span class="lbl" style="margin-left:8px;color:var(--hurt)">a new duel ends your tournament duel: you\'d be out</span>' : ''}
         ${online && ui.on.name ? `<button type="button" class="btn-d" data-do="onrename" style="margin-left:auto;height:44px;padding:0 16px;font-size:14px" aria-label="Change your name">Playing as ${esc(ui.on.name)} · Change</button>` : ''}
         <span style="margin-left:${online && ui.on.name ? '12px' : 'auto'}">${gpChip(22)}</span></div>
       <div class="${short ? 'scrolly ' : ''}pick-body" style="position:absolute;left:${side - 8}px;right:${side - 8}px;top:${short ? 100 : 112}px;bottom:${vsH + (short ? 36 : 62)}px;padding:8px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:${short ? 28 : 30}px 46px">
@@ -4947,7 +4985,7 @@ html, body { touch-action: manipulation; }
           ${summary}</section>
         <section style="flex:0 0 800px;display:flex;flex-direction:column;gap:12px" aria-label="Your cape">
           <div style="height:30px;display:flex;align-items:center;gap:12px"><span class="cn">2</span><span class="ttl" style="font-size:24px">Your cape</span>
-            <span style="display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 10px;border-radius:12px;background:rgb(var(--k-1a1410));border:1px solid rgba(var(--k-c9a54b),.4);font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--muted)">${ICN.lock}${online ? 'HIDDEN UNTIL THE DUEL' : story ? `HIDDEN FROM ${esc(story.name.toUpperCase())}` : 'HIDDEN FROM BOT'}</span></div>
+            <span style="display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:3px 10px;border-radius:12px;background:rgb(var(--k-1a1410));border:1px solid rgba(var(--k-c9a54b),.4);font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--muted)">${ICN.lock}${tny ? 'SHOWN ON THE BRACKET' : online ? 'HIDDEN UNTIL THE DUEL' : story ? `HIDDEN FROM ${esc(story.name.toUpperCase())}` : 'HIDDEN FROM BOT'}</span></div>
           <div style="display:grid;grid-template-columns:repeat(${six ? '6,125px' : '5,152px'});gap:16px 10px;margin-top:8px;flex:none">${capeNames.map(capeBtn).join('')}</div>
           <div style="flex:1;min-height:0"></div>${capeInfo}</section></div>
       ${vs}`;
@@ -5030,6 +5068,7 @@ html, body { touch-action: manipulation; }
     const storyTrack = () => (darkScene(ui.sc && ui.sc.scene) ? 'storydark' : 'story');
     if (key === 'duel') { const st = ui.config && ui.config.story, o = st && STY.OPP[st.opp]; return o && o.boss ? 'boss' : 'duel'; }
     if (key === 'result') return 'quiet';
+    if (key === 'tourney' || (key === 'pick' && ui.pickMode === 'tourney')) return 'tourney';       // Into the Arena
     if (key === 'pick' && ui.pickMode === 'story' && ui.stRematch) return 'story';
     if (key === 'scene' || (key === 'pick' && ui.pickMode === 'story')) {
       const run = key === 'scene' && storyRun();
@@ -5899,8 +5938,218 @@ html, body { touch-action: manipulation; }
       ${cards ? '<span style="font-size:15px;font-weight:700;color:var(--muted)">A new card for your collection. Only skills give it.</span>' : ''}</div>`;
   }
 
+  // =====================================================================================
+  // Tournament Mode (TOURNAMENT_BRIEF.md, Ramon 2026-12-02)
+  // =====================================================================================
+  // You and seven bots in a bracket (web/tourney.js: the draw, the bots' decks, capes, names and portraits, their
+  // matches, all from one seed). Your deck and cape are locked in for every round. The duels pay no GP (XP as usual);
+  // winning the final pays packs.js TOURNEY_PRIZE packs, which wait in the Store like a skill's free packs.
+  //   rstcg-tourney-v1      the tournament under way (or just over), on this device only: tourney.js's object, plus
+  //                          deckId (your deck in the editor) and playing (the round whose duel was started)
+  //   profile.tourney       { duels, got, opened }: tournament duels played (they count for XP's honesty check), the
+  //                          prize packs won (packs.js tourneyKeys) and those opened. In the cloud save (cloudsave.js).
+  // A tournament duel is a bot duel whose config carries `tourney` ({ id, round, name, look }). Leaving one half-played
+  // saves it as any duel; starting another duel over it, or withdrawing, puts you out.
+  const TY = window.RSTCGTourney;
+  const TOURNEY = 'rstcg-tourney-v1';
+  const TN_LOOKS = (() => {                       // every portrait an entrant can wear: each outfit, face and tone
+    const out = [];
+    for (const [id, o] of Object.entries(OUTFITS)) {
+      if (o.one) out.push({ face: 'A', tone: 'light', outfit: id });
+      else for (const face of RSTCGPacks.FACES) for (const tone of RSTCGPacks.TONES) out.push({ face, tone, outfit: id });
+    }
+    return out;
+  })();
+  function tnData() {                             // profile.tourney, in shape (old profiles have none)
+    const t = profile.tourney && typeof profile.tourney === 'object' ? profile.tourney : (profile.tourney = {});
+    if (!Array.isArray(t.got)) t.got = [];
+    if (!Array.isArray(t.opened)) t.opened = [];
+    if (typeof t.duels !== 'number') t.duels = 0;
+    return t;
+  }
+  const tnPacksOwed = () => { const t = tnData(); return t.got.filter((k) => RSTCGPacks.tourneyPack(k) && !t.opened.includes(k)); };
+  // tournaments won at each difficulty: the prizes on the profile, one per tournament
+  function tnRecord() {
+    const ids = {};
+    for (const k of tnData().got) { const p = RSTCGPacks.tourneyPack(k); if (p) ids[`${p.id}|${p.level}`] = p.level; }
+    const out = { easy: 0, normal: 0, hard: 0 };
+    for (const lv of Object.values(ids)) out[lv] += 1;
+    return out;
+  }
+  const tnGet = () => { const t = store.get(TOURNEY); return t && t.v === 1 && Array.isArray(t.entrants) ? t : null; };
+  const tnPut = (t) => { if (t) store.set(TOURNEY, t); else store.del(TOURNEY); };
+  const tnOver = (t) => !!(t && (t.won || t.out));
+  const tnRoundName = (t, r) => TY.roundName(t, r);
+  // the duel this tournament is waiting on: started (t.playing) but neither saved nor finished means it was left for
+  // another duel, which counts as a loss (and so does withdrawing)
+  function tnCheck() {
+    const t = tnGet();
+    if (!t || tnOver(t) || t.playing == null) return t;
+    const saved = store.get(STORE), c = saved && saved.config;
+    if (c && c.tourney && c.tourney.id === t.id && c.tourney.round === t.playing) return t;
+    TY.record(t, false);
+    t.playing = null; t.left = true;
+    tnPut(t);
+    tnRest(t);
+    return t;
+  }
+  // after your duel: the other matches of the round are played (Guard level, milliseconds each); out, the rest too
+  async function tnRest(t) {
+    ui.tnBusy = true;
+    try {
+      const between = () => new Promise((r) => setTimeout(r, 0));
+      if (t.out) await TY.finish(t, R, LV, between);
+      else await TY.playBots(t, t.won ? TY.rounds(t.size) - 1 : t.round - 1, R, LV, between);
+      tnPut(t);
+    } finally { ui.tnBusy = false; }
+    if (ui.screen === 'tourney') render();
+  }
+  function tnEnter() {
+    const d = pickedDeck();
+    if (!d || !deckRules(d.cards).ok) return;
+    const level = levelOf(ui.setup.tlevel || 'normal');
+    const t = TY.create({ seed: Math.floor(Math.random() * 2 ** 31), level, size: 8, you: { deck: d.name, cards: d.cards, cape: ui.setup.youCape },
+      pool: PICKABLE.map((x) => x.name), looks: TN_LOOKS, rollCape: LV.rollCape, at: Date.now() });
+    t.deckId = d.id; t.playing = null;
+    tnPut(t);
+    ui.screen = 'tourney'; ui.tnConfirm = false;
+  }
+  function tnDuelConfig(t) {
+    const y = TY.yourMatch(t), me = t.entrants[0], opp = t.entrants[y.opp], s = TY.duelSeeds(t, y.r);
+    return { seed: s.seed, botSeed: s.botSeed, youFirst: s.youFirst, youDeck: me.deck, youDeckId: t.deckId, youCards: { ...me.cards }, youCape: me.cape,
+      botDeck: opp.deck, botCards: { ...opp.cards }, botCape: opp.cape, capeFocus: 1, goblin: 2, level: t.level,
+      tourney: { id: t.id, round: y.r, name: opp.name, look: opp.look, rounds: TY.rounds(t.size) } };
+  }
+  function tnPlay() {
+    const t = tnCheck();
+    if (!t || tnOver(t) || ui.tnBusy) return;
+    const saved = store.get(STORE), c = saved && saved.config;
+    if (c && c.tourney && c.tourney.id === t.id) { runDuel(c, saved.decisions, saved.bot); return; }   // half-played: carry on
+    const y = TY.yourMatch(t);
+    if (!y || y.opp == null) return;
+    t.playing = y.r;
+    tnPut(t);
+    runDuel(tnDuelConfig(t));
+  }
+  // a tournament duel is over (finishDuel): no GP; XP as usual; the bracket moves on
+  function tnDuelEnd(g, conceded) {
+    const c = ui.config, you = ui.you;
+    const left = (i) => g.players[i].deck.length;
+    const won = !conceded && (g.winner === you || (g.winner === null && left(you) > left(1 - you)));   // out of turns: the fuller deck
+    const fresh = profile.paid !== c.seed;
+    let skills = null, t = tnGet(), prize = 0;
+    if (fresh) {
+      profile.paid = c.seed;
+      tnData().duels += 1;
+      if (t && t.id === c.tourney.id && !tnOver(t)) {
+        const y = TY.yourMatch(t);
+        if (y && y.r === c.tourney.round) {
+          TY.record(t, won);
+          t.playing = null;
+          if (t.won) { const d = tnData(); for (const k of RSTCGPacks.tourneyKeys(t.id, t.level)) if (!d.got.includes(k)) d.got.push(k); prize = t.prize; }
+          tnPut(t);
+          tnRest(t);
+        }
+      }
+      saveProfile();
+      skills = skillsCommit(SK.tally(g.events, you));
+    }
+    t = tnGet();
+    const p = g.players[you], b = g.players[1 - you], reason = conceded ? 'concede' : g.end_reason;
+    ui.result = { won, draw: false, conceded, reason, turn: g.turn + 1, youLp: p.lp, botLp: b.lp, pay: 0, before: profile.gp, after: profile.gp, shown: profile.gp, ticked: true, skills,
+      cape: reason === 'cape' ? (g.winner === you ? p : b).cape_name : null, config: c, g: conceded ? null : g,
+      tourney: { round: c.tourney.round, rounds: c.tourney.rounds || 3, champion: !!(t && t.id === c.tourney.id && t.won), prize: prize || (t && t.prize) || 0 } };
+    store.del(STORE);
+    ui.screen = 'result';
+    render();
+    AU.sting(won ? 'victory' : 'defeat');
+    levelUpsAfter(skills);
+  }
+  // the results screen's middle, for a tournament duel (in place of the GP)
+  function tnResultHTML(r) {
+    const tr = r.tourney, next = tr.round + 1 < tr.rounds ? TY.roundName({ size: 1 << tr.rounds }, tr.round + 1) : null;
+    const msg = tr.champion
+      ? `<span style="font-family:var(--display);font-weight:700;font-size:54px;letter-spacing:.06em;color:var(--gold-hi);text-shadow:0 0 30px rgba(var(--k-f3d27a),.6)">TOURNAMENT WON</span>
+        <span style="display:flex;align-items:center;gap:14px;padding:12px 24px;border-radius:14px;background:#17240f;border:2px solid #79c25a;font-size:26px;font-weight:800;color:#b9e3a5">${ICN.packs}${tr.prize} packs wait for you in the Store</span>`
+      : r.won ? `<span style="font-family:var(--display);font-weight:700;font-size:44px;color:var(--gold-hi)">Through to the ${esc((next || 'next round').toLowerCase())}</span>`
+      : `<span style="font-family:var(--display);font-weight:700;font-size:44px;color:#b8c4cf">You're out of the tournament</span>
+        <span style="font-size:22px;color:var(--muted)">No packs this time. The XP is yours to keep.</span>`;
+    return `<div style="position:absolute;left:0;right:0;top:560px;display:flex;flex-direction:column;align-items:center;gap:18px">${msg}</div>`;
+  }
+
+  // ---------- the bracket ----------
+  function tnPlate(t, i, o = {}) {
+    if (i == null) return `<div class="tnp tbd" style="height:${o.h}px"><span class="tnn">—</span></div>`;
+    const e = t.entrants[i], you = !!e.you;
+    const look = you ? myLook() : e.look ? RSTCGPacks.cleanLook(e.look) : null, pic = look && portrait(look, you ? 'Your portrait' : `${e.name}'s portrait`);
+    const cape = AS.cape[e.cape];
+    return `<div class="tnp${you ? ' you' : ''}${o.lost ? ' lost' : ''}${o.won ? ' won' : ''}" data-entrant="${i}" style="height:${o.h}px">
+      <span class="tnf" style="width:${o.h - 10}px;height:${o.h - 10}px">${pic || playerIcon(you ? 0 : 7, you)}</span>
+      <span class="tnn">${esc(e.name)}</span>${cape ? `<img class="tnc" src="${cape.src}" alt="${esc(e.cape)}" title="${esc(e.cape)}" style="height:${o.h - 12}px">` : ''}</div>`;
+  }
+  function tourneyHTML() {
+    const t = tnCheck();
+    if (!t) { ui.screen = 'menu'; return menuHTML(); }
+    const W = SW(), H = SH(), phone = H < 800, short = H < 1000;
+    const nR = TY.rounds(t.size), y = TY.yourMatch(t);
+    const top = phone ? 104 : 124, bar = phone ? 112 : 150;
+    const ph = phone ? 46 : short ? 50 : 58, box = ph * 2 + 6;
+    const colTop = top + (phone ? 30 : 36), colH = H - colTop - bar - 10;
+    const champW = Math.round((W - 120) * 0.2), colW = Math.floor((W - 120 - champW - 3 * 40) / nR);
+    const colX = (r) => 60 + r * (colW + 40);
+    const midY = (r, m) => colTop + (m + 0.5) * colH / (t.size >> (r + 1));
+    let boxes = '', lines = '', heads = '';
+    for (let r = 0; r < nR; r++) {
+      const n = t.size >> (r + 1), list = TY.alive(t, r), res = t.results[r] || [];
+      heads += `<span class="lbl tnhead" style="left:${colX(r)}px;top:${top}px;width:${colW}px">${esc(tnRoundName(t, r))}</span>`;
+      for (let m = 0; m < n; m++) {
+        const a = list[2 * m], b = list[2 * m + 1], x = res[m], cy = midY(r, m);
+        const next = y && y.r === r && y.m === m;
+        boxes += `<div class="tnm${next ? ' next' : ''}" style="left:${colX(r)}px;top:${Math.round(cy - box / 2)}px;width:${colW}px;height:${box}px">
+          ${tnPlate(t, a, { h: ph, won: x && x.winner === a, lost: x && x.winner !== a && a != null })}${tnPlate(t, b, { h: ph, won: x && x.winner === b, lost: x && x.winner !== b && b != null })}
+          ${next ? '<span class="tnnext">NEXT</span>' : ''}</div>`;
+        const x1 = colX(r) + colW, x2 = colX(r) + colW + 20;
+        if (r < nR - 1) {
+          const cy2 = midY(r + 1, m >> 1);
+          lines += `<path d="M${x1} ${cy}H${x2}V${cy2}H${x2 + 20}"/>`;
+        } else lines += `<path d="M${x1} ${cy}H${x1 + 40}"/>`;
+      }
+    }
+    const champ = TY.champion(t), cx = colX(nR), cy = midY(nR - 1, 0);
+    const champBox = champ != null
+      ? `<div class="tnchamp${champ === 0 ? ' you' : ''}" style="left:${cx}px;top:${Math.round(cy - 90)}px;width:${champW}px"><span class="lbl">Champion</span>${tnPlate(t, champ, { h: ph + 8, won: true })}</div>`
+      : `<div class="tnchamp" style="left:${cx}px;top:${Math.round(cy - 90)}px;width:${champW}px"><span class="lbl">Champion</span><div class="tnp tbd" style="height:${ph + 8}px"><span class="tnn">?</span></div></div>`;
+    // the bar along the bottom: your tournament, and what to do next
+    const me = t.entrants[0], dk = myDeck(t.deckId), st = deckStyle(me.cards);
+    const lvName = levelName(t.level), opp = y && y.opp != null ? t.entrants[y.opp] : null;
+    const saved = store.get(STORE), half = !!(saved && saved.config && saved.config.tourney && saved.config.tourney.id === t.id);
+    let act;
+    if (t.won) act = `<span class="ttl" style="font-size:${phone ? 26 : 32}px;color:var(--gold-hi)">You won the tournament!</span>
+      <button type="button" class="btn-g" data-do="packs" style="height:${phone ? 64 : 76}px;padding:0 26px;font-size:${phone ? 20 : 24}px">Open your ${t.prize} packs</button>
+      <button type="button" class="btn-d" data-do="tnnew" style="height:${phone ? 56 : 64}px;padding:0 18px;font-size:18px">New tournament</button>`;
+    else if (t.out) act = `<span style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="ttl" style="font-size:${phone ? 24 : 30}px">${t.withdrew ? 'You withdrew' : t.left ? 'You left your duel, so you\'re out' : 'You\'re out'}</span>
+      <span style="font-size:${phone ? 16 : 18}px;color:var(--muted)">${ui.tnBusy || champ == null ? 'The other matches are being played…' : `${esc(t.entrants[champ].name)} won the tournament.`}</span></span>
+      <button type="button" class="btn-g" data-do="tnnew" style="height:${phone ? 64 : 76}px;padding:0 26px;font-size:${phone ? 20 : 24}px">New tournament</button>`;
+    else if (ui.tnBusy || !opp) act = `<button type="button" class="btn-g" disabled style="height:${phone ? 64 : 84}px;padding:0 30px;font-size:${phone ? 20 : 24}px">The other matches are being played…</button>`;
+    else act = `${ui.tnConfirm ? `<button type="button" class="btn-d" data-do="tnwithdraw" style="height:${phone ? 56 : 64}px;padding:0 18px;font-size:17px;border-color:var(--hurt);color:var(--hurt)">Withdraw? You'll be out</button>`
+      : `<button type="button" class="btn-d" data-do="tnwithdraw" style="height:${phone ? 56 : 64}px;padding:0 18px;font-size:17px">Withdraw</button>`}
+      <button type="button" class="btn-g breathe" data-do="tnplay" style="height:${phone ? 72 : 90}px;padding:0 30px;font-size:${phone ? 22 : 28}px;flex-direction:column;gap:2px;line-height:1.1">
+        <span>${half ? 'Resume the' : 'Play the'} ${esc(tnRoundName(t, y.r).toLowerCase())}</span><small style="font-family:var(--body);font-size:${phone ? 14 : 16}px;font-weight:700;letter-spacing:.03em;color:#ffe2b8">vs ${esc(opp.name)}</small></button>`;
+    const rec = tnRecord();
+    return `<div class="table"></div>
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(var(--k-f3d27a),.10) 0%,rgba(0,0,0,0) 55%),linear-gradient(180deg,rgba(var(--k-0c0907),.5),rgba(var(--k-0c0907),.88))"></div>
+      ${topBar('Tournament', `${lvName} · ${t.prize} packs to the winner${phone ? '' : ` · won so far: ${rec.easy + rec.normal + rec.hard}`}`, 'menu')}
+      ${heads}<svg class="tnlines" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${lines}</svg>${boxes}${champBox}
+      <div class="panel tnbar" style="left:60px;right:60px;bottom:${phone ? 12 : 24}px;height:${bar - (phone ? 22 : 34)}px">
+        <div style="display:flex;align-items:center;gap:14px;min-width:0">${ICON[st] ? `<img src="${ICON[st]}" alt="" style="width:${phone ? 34 : 44}px;height:${phone ? 34 : 44}px">` : ''}
+          <span style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="lbl">Your deck, locked in</span><span class="ttl" style="font-size:${phone ? 20 : 24}px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(dk ? dk.name : me.deck)}</span></span>
+          ${AS.cape[me.cape] ? `<img src="${AS.cape[me.cape].src}" alt="${esc(me.cape)}" title="${esc(me.cape)}" style="height:${phone ? 40 : 52}px">` : ''}</div>
+        <div style="margin-left:auto;display:flex;align-items:center;gap:${phone ? 12 : 18}px">${act}</div></div>`;
+  }
+
   function finishDuel(g, conceded = false) {
     sayStop();
+    if (ui.config && ui.config.tourney) { tnDuelEnd(g, conceded); return; }
     if (ui.config && ui.config.tutorial) {           // no GP or record: a free pack instead
       const won = !conceded && g.winner === ui.you;
       if (won) profile.tutorial = 'done';
@@ -5992,8 +6241,10 @@ html, body { touch-action: manipulation; }
       <svg width="24" height="14" viewBox="0 0 24 14" aria-hidden="true"><path d="M1 7h20M15 1l6 6-6 6" fill="none" stroke="#cdbf9f" stroke-width="2" style="stroke:rgb(var(--k-cdbf9f))"/></svg>
       <span id="gpnow" aria-live="polite">${r.shown.toLocaleString()}</span><span style="font-size:22px">GP</span></div></div>`;
     const packTag = `<span style="position:absolute;top:-12px;right:-10px;padding:2px 8px;border-radius:10px;background:#79c25a;color:#0f1f08;font-family:var(--body);font-size:12px;font-weight:800">${PACK_COST} GP</span>`;
-    const sty = r.config && r.config.story;
-    const buttons = sty
+    const sty = r.config && r.config.story, tny = r.tourney;
+    const buttons = tny
+      ? '<button type="button" class="btn-g" data-do="tourney" style="width:340px;height:80px;font-size:26px">See the bracket</button>'
+      : sty
       ? `<button type="button" class="btn-g" data-do="${won ? 'stwon' : 'stlost'}" style="width:340px;height:80px;font-size:26px">${sty.rematch ? 'Back to Story' : won ? 'Continue the story' : 'Continue'}</button>`
       : o
       ? `${o.offered && o.again !== 'waiting' ? `<span class="lbl" style="position:absolute;left:0;right:0;top:-34px;text-align:center;font-size:15px;color:var(--bot-hi)">${esc(T.name)} wants a rematch</span>` : ''}
@@ -6015,9 +6266,9 @@ html, body { touch-action: manipulation; }
         ${EMBLEM ? `<img src="${EMBLEM}" alt="" style="width:120px;height:120px;${won ? 'filter:drop-shadow(0 0 20px rgba(var(--k-f3d27a),.6))' : 'filter:grayscale(.7) brightness(.7)'}">` : ''}
         <span style="font-family:var(--display);font-weight:700;font-size:120px;letter-spacing:.08em;line-height:1;color:${won ? 'var(--gold-hi)' : '#b8c4cf'};text-shadow:${won ? '0 0 40px rgba(var(--k-f3d27a),.6),0 6px 0 rgb(var(--k-4d3a12))' : '0 6px 0 #1c2530'}">${title}</span>
         <div style="display:flex;align-items:center;gap:12px;margin-top:6px">${line}</div>
-        ${o ? `<span class="lbl" style="font-size:13px">against ${esc(T.name)} · online</span>` : sty ? `<span class="lbl" style="font-size:13px">against ${esc(sty.name)} · Chapter ${STY.chapter(sty.ch).n}</span>` : r.config ? `<span class="lbl" style="font-size:13px">against ${esc(levelName(r.config.level))} · ${LEVEL_WORD[levelOf(r.config.level)]}</span>` : ''}</div>
-      ${deck('Your deck', r.youLp, true, !won)}${deck(o || sty ? `${esc(T.poss)} deck` : 'Bot deck', r.botLp, false, won)}
-      ${coins}${pile}${counter}${resultSkillsHTML(r)}
+        ${o ? `<span class="lbl" style="font-size:13px">against ${esc(T.name)} · online</span>` : tny ? `<span class="lbl" style="font-size:13px">against ${esc(T.name)} · ${esc(TY.roundName({ size: 1 << tny.rounds }, tny.round))} · ${esc(levelName(r.config.level))} tournament</span>` : sty ? `<span class="lbl" style="font-size:13px">against ${esc(sty.name)} · Chapter ${STY.chapter(sty.ch).n}</span>` : r.config ? `<span class="lbl" style="font-size:13px">against ${esc(levelName(r.config.level))} · ${LEVEL_WORD[levelOf(r.config.level)]}</span>` : ''}</div>
+      ${deck('Your deck', r.youLp, true, !won)}${deck(o || sty || tny ? `${esc(T.poss)} deck` : 'Bot deck', r.botLp, false, won)}
+      ${tny ? tnResultHTML(r) : `${coins}${pile}${counter}`}${resultSkillsHTML(r)}
       <div style="position:absolute;left:0;right:0;top:930px;display:flex;justify-content:center;gap:20px">${buttons}
         ${sty ? '' : '<button type="button" class="btn-d" data-do="menu" style="width:220px;height:80px;font-size:20px">Main menu</button>'}</div>`)}
       ${r.g ? '<button type="button" class="btn-d" data-do="seeboard" style="position:absolute;right:48px;bottom:40px;height:44px;padding:0 16px;font-size:14px">View the final board</button>' : ''}`;
@@ -6604,6 +6855,8 @@ html, body { touch-action: manipulation; }
         ${inside}${buy}
         ${skillPacksOwed().length ? `<div style="display:flex;align-items:center;gap:20px"><button type="button" class="btn-g" data-do="skillpack" style="height:64px;padding:0 26px;font-size:22px;gap:12px" ${ui.packBusy ? 'disabled' : ''}>${ICN.skills}Open a free pack</button>
           <span style="font-size:17px;font-weight:800;color:var(--muted)">${skillPacksOwed().length} from your skill levels</span></div>` : ''}
+        ${tnPacksOwed().length ? `<div style="display:flex;align-items:center;gap:20px"><button type="button" class="btn-g" data-do="tnpack" style="height:64px;padding:0 26px;font-size:22px;gap:12px" ${ui.packBusy ? 'disabled' : ''}>${ICN.trophy}Open a prize pack</button>
+          <span style="font-size:17px;font-weight:800;color:var(--muted)">${tnPacksOwed().length} from winning a tournament</span></div>` : ''}
         ${profile.lastPack ? '<button type="button" class="btn-d" data-do="lastpack" style="align-self:flex-start;height:44px;padding:0 16px;font-size:14px">See your last pack</button>' : ''}</div>`)}${topBar('Store', `${profile.packs || 0} packs opened`, 'menu', storeTabs())}`;
   }
 
@@ -6982,7 +7235,7 @@ html, body { touch-action: manipulation; }
     const keepLog = $('#logl') ? $('#logl').scrollTop : null;
     $('#stage').classList.toggle('calm', calm());
     const ae = document.activeElement, fid = ae && ae.id && ae.tagName === 'INPUT' ? ae.id : null, caret = fid ? ae.selectionStart : 0;
-    const SCREENS = { skills: skillsHTML, story: storyHTML, scene: sceneHTML, map: mapHTML, menu: menuHTML, online: onlineHTML, account: accountHTML, pick: pickHTML, decks: decksHTML, editor: editorHTML, wizard: wizHTML, packs: packsHTML, open: () => openHTML() + packCoach('open'), summary: () => summaryHTML() + packCoach('summary') };
+    const SCREENS = { tourney: tourneyHTML, skills: skillsHTML, story: storyHTML, scene: sceneHTML, map: mapHTML, menu: menuHTML, online: onlineHTML, account: accountHTML, pick: pickHTML, decks: decksHTML, editor: editorHTML, wizard: wizHTML, packs: packsHTML, open: () => openHTML() + packCoach('open'), summary: () => summaryHTML() + packCoach('summary') };
     const key = SCREENS[ui.screen] && (ui.screen !== 'editor' || ui.ed) && (ui.screen !== 'wizard' || ui.wiz) && (ui.screen !== 'open' || ui.pack) ? ui.screen : ui.screen === 'result' && ui.result ? 'result' : ui.g ? 'duel' : 'menu';
     const from = shownScreen;
     // Story Mode's screens (and going into and out of its duels) dip through black, slowly, instead of sweeping
@@ -7003,6 +7256,7 @@ html, body { touch-action: manipulation; }
     shownScreen = key;
     if (key === 'menu' && from !== 'menu') TOUR.shown = 0;        // back on the menu: the place you left stays its full time
     AU.want(musicFor(key));
+    if (key === 'tourney') { const t = tnGet(), y = t && TY.yourMatch(t); AU.intense(!!(y && y.r === TY.rounds(t.size) - 1)); }   // the final is next: the second layer
     if (key === 'duel' && ui.g && !anim.playing) duelIntense(ui.g.winner === null && Math.min(ui.g.players[0].lp, ui.g.players[1].lp) <= 10);
     if (fading) runFade(old, board);
     else if (sweeping) runSweep(old, board, from === 'result' || (SWEEP[key] >= (SWEEP[from] || 0)) ? 1 : -1);
@@ -7065,7 +7319,7 @@ html, body { touch-action: manipulation; }
   // Forward (deeper: menu -> Packs -> a pack's summary) the old screen, background and all, is pushed off
   // to the left as the new one comes in from the right; then the new screen's contents settle in one
   // after another. Back reverses it.
-  const SWEEP = { menu: 0, story: 1, map: 2, online: 1, account: 1, pick: 1, decks: 1, packs: 1, editor: 2, summary: 2 };
+  const SWEEP = { menu: 0, story: 1, map: 2, online: 1, account: 1, pick: 1, decks: 1, packs: 1, editor: 2, summary: 2, tourney: 1 };
   let shownScreen = null;
   const sweepAnims = [];
   function endSweep() {
@@ -7329,6 +7583,36 @@ html, body { touch-action: manipulation; }
         break;
       }
       case 'skills': ui.screen = 'skills'; break;
+      // Tournament Mode
+      case 'tourney': {                           // the bracket, or (none under way) the Tournament screen to enter one
+        if (ui.g && ui.g.winner === null) stopDuel();
+        ui.g = null; ui.result = null; ui.tnConfirm = false;
+        if (tnCheck()) ui.screen = 'tourney';
+        else { ui.screen = 'pick'; ui.pickMode = 'tourney'; ui.oppOpen = false; }
+        break;
+      }
+      case 'tnlevel': ui.setup.tlevel = levelOf(v); store.set('rstcg-arena-setup', ui.setup); break;
+      case 'tnenter': tnEnter(); break;
+      case 'tnplay': tnPlay(); return;
+      case 'tnwithdraw': {
+        if (!ui.tnConfirm) { ui.tnConfirm = true; break; }
+        ui.tnConfirm = false;
+        const t = tnCheck();
+        if (!t || tnOver(t)) break;
+        const saved = store.get(STORE);
+        if (saved && saved.config && saved.config.tourney && saved.config.tourney.id === t.id) store.del(STORE);
+        TY.record(t, false); t.withdrew = true; t.playing = null;
+        tnPut(t); tnRest(t);
+        break;
+      }
+      case 'tnnew': { const t = tnGet(); if (t && tnOver(t)) tnPut(null); ui.screen = 'pick'; ui.pickMode = 'tourney'; ui.oppOpen = false; break; }
+      case 'tnpack': {                          // a tournament's prize pack (TOURNAMENT_BRIEF.md)
+        const key = tnPacksOwed()[0];
+        if (!key) break;
+        const done = (cards) => { if (!cards) { render(); return; } const d = tnData(); if (!d.opened.includes(key)) d.opened.push(key); profile.lastPack = cards; saveProfile(); startPack(cards); };
+        if (banked()) { if (ui.packBusy) return; bankPack(false, null, key).then(done); return; }
+        const cards = grantPack(0); if (cards) { done(cards); return; } break;
+      }
       case 'skillpack': {                       // a skill level's free pack (SKILLS_BRIEF.md)
         const key = skillPacksOwed()[0];
         if (!key) break;
@@ -7586,7 +7870,10 @@ html, body { touch-action: manipulation; }
       const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
       const dx = x - ax, dy = y - ay;
       const main = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy;
-      const side = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
+      // something straight ahead (its span overlaps ours) counts as in line, whatever its width: a pair of half-width
+      // buttons under a full-width one (the menu's Story | Tournament) is the next stop down, not skipped
+      const inLine = dir === 'left' || dir === 'right' ? r.top < a.bottom && r.bottom > a.top : r.left < a.right && r.right > a.left;
+      const side = inLine ? 0 : dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
       if (main < 4) continue;
       const s = main + side * 2.2;
       if (s < bestS) { bestS = s; best = el; }
@@ -7750,6 +8037,9 @@ html, body { touch-action: manipulation; }
     THEMES, theme: { worn: () => myTheme(), wear: (id) => { profile.theme = id; saveProfile(); render(); }, get attr() { return document.documentElement.dataset.theme || 'classic'; } },
     // Skills (SKILLS_BRIEF.md): the profile's skills, this duel's XP so far, the level-up queue, the commit
     skills: { SK, data: () => skillsData(), live: () => ({ ...ui.xpLive }), base: () => ({ ...ui.xpBase }), get queue() { return lvq; }, after: (k) => levelUpsAfter(k), commit: (xp) => skillsCommit(xp), totalLevel: () => totalLevel(), owed: () => skillPacksOwed() },
+    // Tournament Mode: the tournament on this device, the profile's record, and a duel won or lost on the spot
+    tourney: { get: () => tnGet(), put: (t) => tnPut(t), data: () => tnData(), owed: () => tnPacksOwed(), record: () => tnRecord(), busy: () => !!ui.tnBusy, TY,
+      end: (won) => { const g = ui.g; if (!g || g.winner !== null) return; stopDuel(); g.winner = won ? ui.you : 1 - ui.you; g.end_reason = 'damage'; finishDuel(g); } },
     // Story Mode: the runner, and (for tests) ending the duel on the table at once, won or lost
     story: { STY, data: () => storyData(), hit: () => storyDuelLines(ui.g, [{ type: 'hit', by: ui.you, amount: 3 }], false),
       give(key) { const card = RSTCGPacks.STORY_REWARDS[key], st = storyData(); if (!card || st.claimed[key]) return false; st.claimed[key] = card; storyGrant(card, key); saveProfile(); return true; }, endDuel(won) { const g = ui.g; if (!g || g.winner !== null) return; stopDuel(); g.winner = won ? ui.you : 1 - ui.you; g.end_reason = 'damage'; finishDuel(g); } },
